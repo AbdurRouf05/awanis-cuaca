@@ -7,187 +7,169 @@
     animate?: boolean;
   }
 
-  let { mood = 'sunny', size = 140, animate = true }: Props = $props();
+  let { mood = 'sunny', size = 100, animate = true }: Props = $props();
+
+  const isWet = $derived(
+    mood === 'drizzle' || mood === 'rain' || mood === 'storm' || mood === 'night-rain'
+  );
+  const isNight = $derived(mood === 'night-clear' || mood === 'night-rain');
 </script>
 
 <svg
   class="awanis-mascot"
-  class:floating={animate}
+  class:bob={animate}
   width={size}
-  height={Math.round((size * 150) / 180)}
-  viewBox="0 0 180 150"
+  height={Math.round((size * 124) / 128)}
+  viewBox="0 0 128 124"
   fill="none"
   aria-hidden="true"
 >
-  <defs>
-    <radialGradient id="awanisGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#FFD6E7" stop-opacity="0.7" />
-      <stop offset="100%" stop-color="#FFF7F9" stop-opacity="0" />
-    </radialGradient>
-  </defs>
-
-  <!-- Soft background halo -->
-  <circle cx="90" cy="78" r="64" fill="url(#awanisGlow)" />
-
-  <!-- Dynamic weather backdrops -->
+  <!-- Weather prop behind mascot -->
   {#if mood === 'sunny' || mood === 'partly-cloudy'}
-    <g class="sun-spin" style="transform-origin: 132px 42px;">
-      <circle cx="132" cy="42" r="19" fill="#FFD166" stroke="#5D3A47" stroke-width="2.6" />
+    <g class="sun-spin" style="transform-origin: 105px 25px;">
+      <circle cx="105" cy="25" r="11.5" fill="var(--butter, #fdeb9a)" stroke="var(--ink, #472233)" stroke-width="2" />
       <path
-        d="M132 14v5M132 65v5M104 42h5M155 42h5M112 22l3.5 3.5M148.5 58.5l3.5 3.5M152 22l-3.5 3.5M115.5 58.5L112 62"
-        stroke="#F4A261"
-        stroke-width="3"
+        d="M105 9v3M105 38v3M89 25h3M118 25h3M94 14l2 2M114 34l2 2M116 14l-2 2M96 34l-2 2"
+        stroke="var(--ink, #472233)"
+        stroke-width="1.8"
         stroke-linecap="round"
       />
     </g>
   {/if}
 
-  {#if mood === 'night-clear' || mood === 'night-rain'}
-    <!-- Crescent moon & pastel sparkles -->
+  {#if isNight}
     <path
-      d="M136 25c-9 2-15 10-13 20 2 9 10 15 20 13-6 7-17 7-25 1-8-6-9-18-2-27 5-6 13-9 20-7Z"
-      fill="#FFE29A"
-      stroke="#5D3A47"
-      stroke-width="2.4"
-      stroke-linejoin="round"
-    />
-    <path d="M40 30l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5L40 30Z" fill="#FFC0D6" />
-    <circle cx="152" cy="62" r="2.8" fill="#FFD166" />
-  {/if}
-
-  {#if mood === 'cloudy' || mood === 'storm'}
-    <!-- Secondary grey-lavender fluffy cloud behind -->
-    <path
-      d="M104 54h38a12 12 0 0 0 1-24 16 16 0 0 0-31-3 13 13 0 0 0-8 27Z"
-      fill={mood === 'storm' ? '#D6C8DC' : '#F3E5EC'}
-      stroke="#5D3A47"
-      stroke-width="2.5"
-      stroke-linejoin="round"
-    />
-  {/if}
-
-  {#if mood === 'drizzle' || mood === 'rain' || mood === 'storm' || mood === 'night-rain'}
-    <!-- Scalloped pink umbrella above Awanis -->
-    <path
-      d="M89 16v30"
-      stroke="#5D3A47"
-      stroke-width="3"
-      stroke-linecap="round"
-    />
-    <path
-      d="M42 42c6-17 24-26 47-26s41 9 47 26c-7-4-15-4-23 0-8-4-16-4-24 0-8-4-16-4-24 0-8-4-16-4-23 0Z"
-      fill="#F48FB1"
-      stroke="#5D3A47"
-      stroke-width="2.8"
-      stroke-linejoin="round"
-    />
-    <path
-      d="M65 42c3-14 11-23 24-26 13 3 21 12 24 26"
-      stroke="#FFE6EF"
-      stroke-width="2.2"
-      stroke-linecap="round"
-      opacity="0.8"
-    />
-    <circle cx="89" cy="14" r="3.2" fill="#E8638F" stroke="#5D3A47" stroke-width="2" />
-  {/if}
-
-  <!-- Main plump Awanis cloud body -->
-  <g>
-    <path
-      d="M45 110h88a25 25 0 0 0 3-49.7A34 34 0 0 0 70 48a28 28 0 0 0-25 62Z"
-      fill="#FFFFFF"
-      stroke="#5D3A47"
-      stroke-width="3.6"
-      stroke-linejoin="round"
-    />
-    <!-- Soft blush under-belly shading -->
-    <ellipse cx="90" cy="102" rx="41" ry="5.5" fill="#FCE2EC" />
-
-    <!-- Little pink ribbon bow -->
-    {#if mood !== 'drizzle' && mood !== 'rain' && mood !== 'storm' && mood !== 'night-rain'}
-      <g transform="translate(108, 43) rotate(12)">
-        <ellipse cx="-6" cy="0" rx="6.5" ry="4.5" fill="#E8638F" stroke="#5D3A47" stroke-width="2" />
-        <ellipse cx="6" cy="0" rx="6.5" ry="4.5" fill="#E8638F" stroke="#5D3A47" stroke-width="2" />
-        <circle cx="0" cy="0" r="3.2" fill="#C94673" stroke="#5D3A47" stroke-width="1.8" />
-      </g>
-    {/if}
-
-    <!-- Rosy cheeks -->
-    <ellipse cx="65" cy="87" rx="7.5" ry="4.2" fill="#FFA6C1" opacity="0.85" />
-    <ellipse cx="115" cy="87" rx="7.5" ry="4.2" fill="#FFA6C1" opacity="0.85" />
-
-    <!-- Facial expression by mood -->
-    {#if mood === 'sunny'}
-      <!-- Cute round pink sunglasses -->
-      <rect x="64" y="71" width="20" height="14" rx="7" fill="#E8638F" fill-opacity="0.28" stroke="#5D3A47" stroke-width="2.6" />
-      <rect x="96" y="71" width="20" height="14" rx="7" fill="#E8638F" fill-opacity="0.28" stroke="#5D3A47" stroke-width="2.6" />
-      <path d="M84 77h12" stroke="#5D3A47" stroke-width="2.6" stroke-linecap="round" />
-      <path d="M69 75l4 4M101 75l4 4" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" />
-      <path d="M82 88c3 4 13 4 16 0" stroke="#5D3A47" stroke-width="2.8" stroke-linecap="round" />
-    {:else if mood === 'curious'}
-      <!-- Curious tilted eyes + question swirl -->
-      <circle cx="74" cy="78" r="4.2" fill="#5D3A47" />
-      <circle cx="106" cy="78" r="4.2" fill="#5D3A47" />
-      <circle cx="75.4" cy="76.5" r="1.4" fill="#FFFFFF" />
-      <circle cx="107.4" cy="76.5" r="1.4" fill="#FFFFFF" />
-      <circle cx="90" cy="88" r="3" fill="#E8638F" opacity="0.7" stroke="#5D3A47" stroke-width="2" />
-      <path
-        d="M140 38c0-5 8-5 8 0 0 3-4 4-4 7"
-        stroke="#E8638F"
-        stroke-width="2.8"
-        stroke-linecap="round"
-      />
-      <circle cx="144" cy="50" r="1.8" fill="#E8638F" />
-    {:else if mood === 'storm'}
-      <!-- Determined cute eyebrows + o-mouth -->
-      <path d="M68 72l10 3M112 72l-10 3" stroke="#5D3A47" stroke-width="2.5" stroke-linecap="round" />
-      <circle cx="74" cy="79" r="3.8" fill="#5D3A47" />
-      <circle cx="106" cy="79" r="3.8" fill="#5D3A47" />
-      <ellipse cx="90" cy="89" rx="3.8" ry="3.2" fill="#F48FB1" stroke="#5D3A47" stroke-width="2.2" />
-    {:else if mood === 'night-clear'}
-      <!-- Happy sleepy eyes -->
-      <path d="M68 79c2.5 3 8.5 3 11 0" stroke="#5D3A47" stroke-width="2.8" stroke-linecap="round" />
-      <path d="M101 79c2.5 3 8.5 3 11 0" stroke="#5D3A47" stroke-width="2.8" stroke-linecap="round" />
-      <path d="M84 88c2.5 2.5 9.5 2.5 12 0" stroke="#5D3A47" stroke-width="2.6" stroke-linecap="round" />
-    {:else}
-      <!-- Classic cheerful kawaii eyes & cat-like soft smile -->
-      <circle cx="74" cy="78" r="4.2" fill="#5D3A47" />
-      <circle cx="106" cy="78" r="4.2" fill="#5D3A47" />
-      <circle cx="75.5" cy="76.4" r="1.5" fill="#FFFFFF" />
-      <circle cx="107.5" cy="76.4" r="1.5" fill="#FFFFFF" />
-      <path
-        d="M83 87c2.2 2.8 5.2 2.8 7 0 1.8 2.8 4.8 2.8 7 0"
-        stroke="#5D3A47"
-        stroke-width="2.6"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-    {/if}
-  </g>
-
-  <!-- Raindrops & lightning below cloud -->
-  {#if mood === 'drizzle' || mood === 'rain' || mood === 'night-rain'}
-    <g class="rain-drops">
-      <path d="M62 120c0 4-3.5 7-3.5 7s-3.5-3-3.5-7a3.5 3.5 0 0 1 7 0Z" fill="#7AB3EF" />
-      <path d="M90 124c0 4-3.5 7-3.5 7s-3.5-3-3.5-7a3.5 3.5 0 0 1 7 0Z" fill="#9CC9F5" />
-      <path d="M118 119c0 4-3.5 7-3.5 7s-3.5-3-3.5-7a3.5 3.5 0 0 1 7 0Z" fill="#7AB3EF" />
-      {#if mood === 'rain' || mood === 'night-rain'}
-        <path d="M76 130c0 3.5-3 6-3 6s-3-2.5-3-6a3 3 0 0 1 6 0Z" fill="#7AB3EF" />
-        <path d="M104 130c0 3.5-3 6-3 6s-3-2.5-3-6a3 3 0 0 1 6 0Z" fill="#9CC9F5" />
-      {/if}
-    </g>
-  {/if}
-
-  {#if mood === 'storm'}
-    <path
-      d="M93 114l-9 13h8l-4 13 13-16h-8l5-10Z"
-      fill="#FFD166"
-      stroke="#5D3A47"
+      d="M106 14c-6 1.5-10 7-8.5 13 1.5 6 7 10 13 8.5-4.2 4.6-11.4 4.6-16.5.6-5.2-4-6-11.8-1.4-17.6 3.2-4 8.5-5.8 13.4-4.5Z"
+      fill="var(--butter, #fdeb9a)"
+      stroke="var(--ink, #472233)"
       stroke-width="2"
       stroke-linejoin="round"
     />
-    <path d="M63 121c0 3.5-3 6-3 6s-3-2.5-3-6a3 3 0 0 1 6 0Z" fill="#7AB3EF" />
-    <path d="M118 121c0 3.5-3 6-3 6s-3-2.5-3-6a3 3 0 0 1 6 0Z" fill="#7AB3EF" />
+    <path
+      d="M16 23c.6 3.5 1.5 4.4 5 5-3.5.6-4.4 1.5-5 5-.6-3.5-1.5-4.4-5-5 3.5-.6 4.4-1.5 5-5Z"
+      fill="var(--butter, #fdeb9a)"
+      stroke="var(--ink, #472233)"
+      stroke-width="1.2"
+      stroke-linejoin="round"
+    />
+  {/if}
+
+  <!-- Tiny sakura sprig behind right ear -->
+  {#if !isWet}
+    <g transform="translate(89, 52) rotate(26)">
+      <path d="M0 0C1.5-14 -1-28 0.5-40" stroke="var(--sage, #7fa98b)" stroke-width="1.8" stroke-linecap="round" />
+      <circle cx="-1" cy="-24" r="2.6" fill="var(--p4, #e796b5)" />
+      <circle cx="2" cy="-29" r="2.4" fill="var(--p3, #f2bed2)" />
+      <circle cx="-1" cy="-34" r="2.2" fill="var(--p4, #e796b5)" />
+      <circle cx="0.6" cy="-39" r="2" fill="var(--p3, #f2bed2)" />
+    </g>
+  {/if}
+
+  <!-- Scalloped sakura umbrella on rainy moods -->
+  {#if isWet}
+    <path d="M64 7v24" stroke="var(--ink, #472233)" stroke-width="2.4" stroke-linecap="round" />
+    <path
+      d="M27 29c5-14 19-21 37-21s32 7 37 21c-6-3-12-3-18.5 0-6-3-12.5-3-18.5 0-6-3-12.5-3-18.5 0-6-3-12.5-3-18.5 0Z"
+      fill="var(--p4, #e796b5)"
+      stroke="var(--ink, #472233)"
+      stroke-width="2.2"
+      stroke-linejoin="round"
+    />
+    <circle cx="64" cy="5.5" r="2.5" fill="var(--p6, #b84774)" stroke="var(--ink, #472233)" stroke-width="1.5" />
+  {/if}
+
+  <!-- Chubby cloud-bunny ears + mochi body -->
+  <g stroke="var(--ink, #472233)" stroke-width="2.5" stroke-linejoin="round">
+    <ellipse cx="44" cy="33" rx="11.5" ry="22" transform="rotate(-13 44 33)" fill="var(--fur2, #f9d5e3)" />
+    <ellipse cx="84" cy="33" rx="11.5" ry="22" transform="rotate(14 84 33)" fill="var(--fur2, #f9d5e3)" />
+    <path
+      d="M64 38C91 38 111 55 111 81C111 103 92 113 64 113C36 113 17 103 17 81C17 55 37 38 64 38Z"
+      fill="var(--paper, #fffdf9)"
+    />
+    <ellipse cx="48" cy="110.5" rx="8.5" ry="5.5" fill="var(--paper, #fffdf9)" />
+    <ellipse cx="80" cy="110.5" rx="8.5" ry="5.5" fill="var(--paper, #fffdf9)" />
+  </g>
+
+  <!-- Inner ear pink -->
+  <ellipse cx="44.6" cy="36" rx="5" ry="13.5" transform="rotate(-13 44 33)" fill="var(--blush, #f5b3cb)" />
+  <ellipse cx="83.4" cy="36" rx="5" ry="13.5" transform="rotate(14 84 33)" fill="var(--blush, #f5b3cb)" />
+
+  <!-- Glossy forehead sheen -->
+  <path d="M31 61q5-11 16-14" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" opacity="0.85" />
+  <circle cx="52" cy="45" r="1.8" fill="#ffffff" opacity="0.85" />
+
+  <!-- Rosy cheeks -->
+  <ellipse cx="34" cy="82" rx="8.2" ry="4.8" fill="var(--blush, #f5b3cb)" opacity="0.9" />
+  <ellipse cx="94" cy="82" rx="8.2" ry="4.8" fill="var(--blush, #f5b3cb)" opacity="0.9" />
+
+  <!-- Tiny berry nose -->
+  <path d="M61.5 76h5l-2.5 2.8z" fill="var(--p5, #d96b96)" stroke="var(--p5, #d96b96)" stroke-width="1.4" stroke-linejoin="round" />
+
+  <!-- Facial expressions -->
+  {#if mood === 'sunny'}
+    <!-- Happy squinting smile + sparkle -->
+    <path d="M41 72q7-9 14 0M73 72q7-9 14 0" stroke="var(--ink, #472233)" stroke-width="3.8" stroke-linecap="round" />
+    <path d="M57.6 81.5q6.4 9 12.8 0z" fill="var(--ink, #472233)" stroke="var(--ink, #472233)" stroke-width="1.6" stroke-linejoin="round" />
+    <path d="M60.4 85.6q3.6 2.5 7.2 0q-3.6-2.2-7.2 0z" fill="#f59bc0" />
+    <path
+      class="float-charm"
+      d="M19 29c.6 3.6 1.5 4.5 5 5-3.5.6-4.4 1.5-5 5-.6-3.5-1.5-4.4-5-5 3.5-.6 4.4-1.5 5-5Z"
+      fill="var(--butter, #fdeb9a)"
+      stroke="var(--ink, #472233)"
+      stroke-width="1.2"
+      stroke-linejoin="round"
+    />
+  {:else if mood === 'night-clear'}
+    <!-- Sleepy gentle arcs -->
+    <path d="M41.5 71q6.5 5 13 0M73.5 71q6.5 5 13 0" stroke="var(--ink, #472233)" stroke-width="3.4" stroke-linecap="round" />
+    <ellipse cx="64" cy="84" rx="2.5" ry="2.9" fill="var(--ink, #472233)" />
+  {:else if mood === 'curious'}
+    <!-- Curious big eyes + question mark -->
+    <g fill="var(--ink, #472233)">
+      <ellipse cx="48" cy="71" rx="6" ry="7" />
+      <ellipse cx="80" cy="71" rx="6" ry="7" />
+    </g>
+    <g fill="#ffffff">
+      <circle cx="50.2" cy="68" r="2.4" />
+      <circle cx="82.2" cy="68" r="2.4" />
+      <circle cx="46" cy="74.2" r="1.1" />
+      <circle cx="78" cy="74.2" r="1.1" />
+    </g>
+    <ellipse cx="64" cy="84" rx="3" ry="2.6" fill="var(--p4, #e796b5)" stroke="var(--ink, #472233)" stroke-width="1.8" />
+    <path d="M18 32c0-4 6-4 6 0 0 2.5-3 3.2-3 5.5" stroke="var(--p6, #b84774)" stroke-width="2.2" stroke-linecap="round" />
+    <circle cx="21" cy="41.5" r="1.4" fill="var(--p6, #b84774)" />
+  {:else if mood === 'storm'}
+    <path d="M42 63l10 2.5M86 63l-10 2.5" stroke="var(--ink, #472233)" stroke-width="2.3" stroke-linecap="round" />
+    <g fill="var(--ink, #472233)">
+      <ellipse cx="48" cy="72" rx="5.5" ry="6.2" />
+      <ellipse cx="80" cy="72" rx="5.5" ry="6.2" />
+    </g>
+    <g fill="#ffffff">
+      <circle cx="50" cy="69.5" r="2.1" />
+      <circle cx="82" cy="69.5" r="2.1" />
+    </g>
+    <ellipse cx="64" cy="84" rx="3.4" ry="2.8" fill="var(--blush, #f5b3cb)" stroke="var(--ink, #472233)" stroke-width="1.8" />
+  {:else}
+    <!-- Classic glossy oval bunny eyes & w-smile -->
+    <g fill="var(--ink, #472233)">
+      <ellipse cx="48" cy="71" rx="6" ry="7" />
+      <ellipse cx="80" cy="71" rx="6" ry="7" />
+    </g>
+    <g fill="#ffffff">
+      <circle cx="50.2" cy="68" r="2.4" />
+      <circle cx="82.2" cy="68" r="2.4" />
+      <circle cx="46" cy="74.2" r="1.1" />
+      <circle cx="78" cy="74.2" r="1.1" />
+    </g>
+    <path d="M64 78.8v2M57.6 80.8q3.2 4 6.4 0q3.2 4 6.4 0" stroke="var(--ink, #472233)" stroke-width="2.4" stroke-linecap="round" />
+  {/if}
+
+  <!-- Tiny ink droplets for wet moods -->
+  {#if isWet}
+    <g class="drop-fall">
+      <path d="M22 50c0 2.8-2.4 5-2.4 5s-2.4-2.2-2.4-5a2.4 2.4 0 0 1 4.8 0Z" fill="var(--sky, #dfeefc)" stroke="var(--ink, #472233)" stroke-width="1.3" />
+      <path d="M111 47c0 2.8-2.4 5-2.4 5s-2.4-2.2-2.4-5a2.4 2.4 0 0 1 4.8 0Z" fill="var(--sky, #dfeefc)" stroke="var(--ink, #472233)" stroke-width="1.3" />
+    </g>
   {/if}
 </svg>
 
@@ -195,31 +177,39 @@
   .awanis-mascot {
     display: block;
     flex-shrink: 0;
+    overflow: visible;
+    filter: drop-shadow(3px 3px 0 var(--p3, #f2bed2));
   }
 
-  .floating {
-    animation: awanisFloat 4.2s ease-in-out infinite;
+  @media (prefers-reduced-motion: no-preference) {
+    .bob {
+      animation: awanisBob 3.6s ease-in-out infinite;
+    }
+
+    .sun-spin {
+      animation: awanisSpin 24s linear infinite;
+    }
+
+    .float-charm {
+      animation: charmPop 2.8s ease-in-out infinite;
+    }
+
+    .drop-fall {
+      animation: dropPulse 2s ease-in-out infinite;
+    }
   }
 
-  .sun-spin {
-    animation: awanisSunSpin 22s linear infinite;
-  }
-
-  .rain-drops {
-    animation: awanisDrops 1.8s ease-in-out infinite;
-  }
-
-  @keyframes awanisFloat {
+  @keyframes awanisBob {
     0%,
     100% {
       transform: translateY(0px);
     }
     50% {
-      transform: translateY(-5px);
+      transform: translateY(-4px);
     }
   }
 
-  @keyframes awanisSunSpin {
+  @keyframes awanisSpin {
     from {
       transform: rotate(0deg);
     }
@@ -228,23 +218,25 @@
     }
   }
 
-  @keyframes awanisDrops {
+  @keyframes charmPop {
     0%,
     100% {
-      transform: translateY(0px);
-      opacity: 0.95;
+      transform: translateY(0px) scale(1);
     }
     50% {
-      transform: translateY(3px);
-      opacity: 0.7;
+      transform: translateY(-3px) scale(1.06);
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .floating,
-    .sun-spin,
-    .rain-drops {
-      animation: none;
+  @keyframes dropPulse {
+    0%,
+    100% {
+      transform: translateY(0px);
+      opacity: 1;
+    }
+    50% {
+      transform: translateY(3px);
+      opacity: 0.72;
     }
   }
 </style>

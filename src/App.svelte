@@ -3,25 +3,29 @@
   import AwanisMascot from './components/AwanisMascot.svelte';
   import CuteIcons from './components/CuteIcons.svelte';
   import HeroWeatherCard from './components/HeroWeatherCard.svelte';
-  import RealityCheckCard from './components/RealityCheckCard.svelte';
   import HourlyStrip from './components/HourlyStrip.svelte';
-  import PlanCalculator from './components/PlanCalculator.svelte';
-  import OutfitActivityTab from './components/OutfitActivityTab.svelte';
+  import InstallPromptSheet from './components/InstallPromptSheet.svelte';
   import LocationPicker from './components/LocationPicker.svelte';
-  import { fetchHybridWeather, isRainyCategory } from './lib/weatherApi';
-  import { applyRealityCalibration, createRealityReport } from './lib/realityCheck';
+  import OutfitActivityTab from './components/OutfitActivityTab.svelte';
+  import PlanCalculator from './components/PlanCalculator.svelte';
+  import RealityCheckCard from './components/RealityCheckCard.svelte';
+  import SakuraDeco from './components/SakuraDeco.svelte';
   import { computeQuickWindow } from './lib/advisor';
+  import { applyRealityCalibration, createRealityReport } from './lib/realityCheck';
   import {
     clearRealityReport,
+    isInstallPromptSnoozed,
     loadActiveRealityReport,
     loadDailyChecklist,
     loadFavoriteLocations,
     loadRealityLog,
     loadSelectedLocation,
+    markAppInstalled,
     saveDailyChecklist,
     saveFavoriteLocations,
     saveRealityReport,
-    saveSelectedLocation
+    saveSelectedLocation,
+    snoozeInstallPrompt
   } from './lib/storage';
   import type {
     LocationPreset,
@@ -30,6 +34,7 @@
     RealityTiming,
     WeatherBundle
   } from './lib/types';
+  import { fetchHybridWeather, isRainyCategory } from './lib/weatherApi';
 
   type TabId = 'beranda' | 'rencana' | 'gaya' | 'wilayah';
 
@@ -53,7 +58,10 @@
   let errorMsg = $state<string | null>(null);
   let isOnline = $state(typeof navigator !== 'undefined' ? navigator.onLine : true);
   let installPromptEvent = $state<BeforeInstallPromptEvent | null>(null);
-  let installDismissed = $state(false);
+  let installSheetOpen = $state(false);
+  let isStandalone = $state(false);
+  let toastMessage = $state<string | null>(null);
+  let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   const calibrated = $derived.by(() => {
     if (!rawBundle) return null;
@@ -64,6 +72,22 @@
     if (!calibrated) return null;
     return computeQuickWindow(calibrated.bundle.hourly, calibrated);
   });
+
+  function showToast(msg: string) {
+    toastMessage = msg;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastMessage = null;
+    }, 3200);
+  }
+
+  function detectStandalone(): boolean {
+    if (typeof window === 'undefined') return false;
+    const nav = window.navigator as Navigator & { standalone?: boolean };
+    return (
+      window.matchMedia('(display-mode: standalone)').matches || nav.standalone === true
+    );
+  }
 
   async function loadWeather(loc: LocationPreset, force = false) {
     loading = true;
@@ -95,6 +119,7 @@
       : [loc, ...favorites].slice(0, 12);
     favorites = next;
     saveFavoriteLocations(next);
+    showToast(exists ? `${loc.name} dihapus dari favorit.` : `${loc.name} disimpan ke favorit.`);
   }
 
   function handleSubmitReality(timing: RealityTiming, condition: RealityCondition) {
@@ -111,11 +136,13 @@
     saveRealityReport(report);
     activeReport = report;
     todayLog = loadRealityLog();
+    showToast('Catatan langit disimpan.');
   }
 
   function handleResetReality() {
     clearRealityReport(selectedLocation.id);
     activeReport = null;
+    showToast('Kalibrasi direset ke ramalan asli.');
   }
 
   function handleToggleChecklist(id: string) {
@@ -127,16 +154,55 @@
   }
 
   async function handleInstallApp() {
-    if (!installPromptEvent) return;
-    await installPromptEvent.prompt();
-    const choice = await installPromptEvent.userChoice;
+    if (!installPromptEvent) {
+      installSheetOpen = true;
+      return;
+    }
+    const evt = installPromptEvent;
+    installPromptEvent = null;
+    await evt.prompt();
+    const choice = await evt.userChoice;
     if (choice.outcome === 'accepted') {
-      installPromptEvent = null;
+      installSheetOpen = false;
+      markAppInstalled();
+      showToast('Awanis siap di layar utama HP.');
+    } else {
+      snoozeInstallPrompt(3);
+      installSheetOpen = false;
     }
   }
 
+  function handleCloseInstallSheet() {
+    snoozeInstallPrompt(3);
+    installSheetOpen = false;
+  }
+
+  async function handleCopyLink() {
+    const url = typeof window !== 'undefined' ? window.location.href : 'https://awanis-cuaca.vercel.app';
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('Link disalin! Buka di Chrome untuk pasang aplikasi.');
+    } catch {
+      showToast('Salin alamat dari bar browser lalu buka di Chrome.');
+    }
+  }
+
+  $effect(() => {
+    if (typeof document !== 'undefined') {
+      document.body.classList.toggle('noscroll', installSheetOpen);
+    }
+  });
+
   onMount(() => {
+    isStandalone = detectStandalone();
     loadWeather(selectedLocation, false);
+
+    // Automatically offer app installation on first visit (if not installed & not snoozed)
+    const autoOfferTimer = setTimeout(() => {
+      if (!isStandalone && !isInstallPromptSnoozed()) {
+        installSheetOpen = true;
+      }
+    }, 950);
 
     const onOnline = () => {
       isOnline = true;
@@ -148,68 +214,57 @@
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
       installPromptEvent = e as BeforeInstallPromptEvent;
+      if (!isStandalone && !isInstallPromptSnoozed()) {
+        installSheetOpen = true;
+      }
+    };
+    const onInstalled = () => {
+      installPromptEvent = null;
+      installSheetOpen = false;
+      isStandalone = true;
+      markAppInstalled();
+      showToast('Awanis terpasang! Buka dari layar utama HP.');
     };
 
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
 
     return () => {
+      clearTimeout(autoOfferTimer);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
     };
   });
 </script>
 
-<main class="app-shell">
-  <!-- Header Brand Strip -->
-  <header class="brand-bar">
-    <div class="brand-left">
-      <span class="brand-dot" aria-hidden="true"></span>
-      <span class="brand-name font-display">Awanis</span>
-      <span class="brand-tag">Teman Cuaca</span>
-    </div>
+<SakuraDeco kind="petals" />
 
-    {#if !isOnline}
-      <span class="pill pill-caution offline-pill">
-        <CuteIcons name="offline" size={13} />
-        Mode Offline
-      </span>
-    {:else if installPromptEvent && !installDismissed}
-      <div class="install-wrap">
-        <button type="button" class="pill pill-pink install-btn" onclick={handleInstallApp}>
-          <CuteIcons name="sparkle" size={13} />
-          Pasang di HP
-        </button>
-        <button
-          type="button"
-          class="dismiss-x"
-          onclick={() => (installDismissed = true)}
-          aria-label="Tutup ajakan pasang"
-        >
-          x
-        </button>
-      </div>
-    {/if}
-  </header>
+<main class="app-shell">
+  {#if !isOnline}
+    <div class="offline-strip">
+      <CuteIcons name="offline" size={14} />
+      <span>Mode offline · menampilkan catatan cuaca terakhir yang tersimpan</span>
+    </div>
+  {/if}
 
   {#if loading && !calibrated}
     <section class="card loading-card">
-      <div class="loading-mascot">
-        <AwanisMascot mood="partly-cloudy" size={120} />
-        <p>Awanis lagi ngecek langit {selectedLocation.name}...</p>
-      </div>
-      <div class="skeleton-box" style="height: 84px;"></div>
-      <div class="skeleton-box" style="height: 110px;"></div>
+      <AwanisMascot mood="partly-cloudy" size={108} />
+      <p class="hand">Awanis lagi melihat langit {selectedLocation.name}...</p>
+      <div class="skeleton-box" style="width: 100%; height: 84px;"></div>
+      <div class="skeleton-box" style="width: 100%; height: 104px;"></div>
     </section>
   {:else if errorMsg && !calibrated}
     <section class="card error-card">
-      <AwanisMascot mood="curious" size={115} />
-      <h2 class="font-display">Ups, koneksi lagi malu-malu</h2>
-      <p>{errorMsg}</p>
-      <button type="button" class="primary-btn" onclick={() => loadWeather(selectedLocation, true)}>
-        <CuteIcons name="refresh" size={16} />
+      <AwanisMascot mood="curious" size={104} />
+      <h2>Ups, koneksi lagi malu-malu</h2>
+      <p class="muted">{errorMsg}</p>
+      <button type="button" class="btn" onclick={() => loadWeather(selectedLocation, true)}>
+        <CuteIcons name="refresh" size={17} />
         Coba Muat Ulang
       </button>
     </section>
@@ -219,7 +274,9 @@
         bundle={calibrated.bundle}
         {quickWindow}
         {loading}
+        {isStandalone}
         onRefresh={() => loadWeather(selectedLocation, true)}
+        onOpenInstall={() => (installSheetOpen = true)}
         onOpenLocations={() => (activeTab = 'wilayah')}
         onOpenPlanner={() => (activeTab = 'rencana')}
       />
@@ -232,6 +289,17 @@
       />
 
       <HourlyStrip hourly={calibrated.bundle.hourly} daily={calibrated.bundle.daily} />
+
+      <InstallPromptSheet
+        variant="card"
+        canNativeInstall={!!installPromptEvent}
+        {isStandalone}
+        onInstall={handleInstallApp}
+        onOpenGuide={() => (installSheetOpen = true)}
+        onCopyLink={handleCopyLink}
+      />
+
+      <SakuraDeco kind="divider" />
     {:else if activeTab === 'rencana'}
       <PlanCalculator
         hourly={calibrated.bundle.hourly}
@@ -249,8 +317,13 @@
       <LocationPicker
         {selectedLocation}
         {favorites}
+        canNativeInstall={!!installPromptEvent}
+        {isStandalone}
         onSelect={handleSelectLocation}
         onToggleFavorite={handleToggleFavorite}
+        onInstall={handleInstallApp}
+        onOpenGuide={() => (installSheetOpen = true)}
+        onCopyLink={handleCopyLink}
       />
     {/if}
   {/if}
@@ -263,8 +336,8 @@
     class:active={activeTab === 'beranda'}
     onclick={() => (activeTab = 'beranda')}
   >
-    <CuteIcons name="home" size={20} />
-    <span>Beranda</span>
+    <span class="nav-icon-pill"><CuteIcons name="home" size={20} /></span>
+    <span>Hari Ini</span>
   </button>
 
   <button
@@ -273,8 +346,8 @@
     class:active={activeTab === 'rencana'}
     onclick={() => (activeTab = 'rencana')}
   >
-    <CuteIcons name="calendar" size={20} />
-    <span>Rencana</span>
+    <span class="nav-icon-pill"><CuteIcons name="calendar" size={20} /></span>
+    <span>Jam Pergi</span>
   </button>
 
   <button
@@ -283,8 +356,8 @@
     class:active={activeTab === 'gaya'}
     onclick={() => (activeTab = 'gaya')}
   >
-    <CuteIcons name="bag" size={20} />
-    <span>Gaya</span>
+    <span class="nav-icon-pill"><CuteIcons name="bag" size={20} /></span>
+    <span>Bawaan</span>
   </button>
 
   <button
@@ -293,75 +366,37 @@
     class:active={activeTab === 'wilayah'}
     onclick={() => (activeTab = 'wilayah')}
   >
-    <CuteIcons name="map-pin" size={20} />
+    <span class="nav-icon-pill"><CuteIcons name="map-pin" size={20} /></span>
     <span>Wilayah</span>
   </button>
 </nav>
 
+<InstallPromptSheet
+  variant="sheet"
+  open={installSheetOpen}
+  canNativeInstall={!!installPromptEvent}
+  {isStandalone}
+  onInstall={handleInstallApp}
+  onClose={handleCloseInstallSheet}
+  onCopyLink={handleCopyLink}
+/>
+
+{#if toastMessage}
+  <div class="toast" role="status">{toastMessage}</div>
+{/if}
+
 <style>
-  .brand-bar {
+  .offline-strip {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 2px 4px;
-  }
-
-  .brand-left {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-  }
-
-  .brand-dot {
-    width: 11px;
-    height: 11px;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 12px;
     border-radius: 999px;
-    background: linear-gradient(135deg, #ff9ebc 0%, #e8638f 100%);
-    box-shadow: 0 0 0 3px #ffe2ec;
-  }
-
-  .brand-name {
-    font-size: 20px;
+    background: var(--butter);
+    border: 1.5px solid var(--ink);
+    font-size: 0.78rem;
     font-weight: 700;
-    color: var(--ink-primary);
-    letter-spacing: -0.3px;
-  }
-
-  .brand-tag {
-    font-size: 11.5px;
-    font-weight: 600;
-    color: var(--accent-pink-deep);
-    background: var(--bg-soft);
-    border: 1px solid var(--border-pink);
-    border-radius: 999px;
-    padding: 3px 9px;
-  }
-
-  .install-wrap {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .install-btn {
-    cursor: pointer;
-    font-size: 11.5px;
-    padding: 5px 10px;
-  }
-
-  .dismiss-x {
-    width: 22px;
-    height: 22px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--ink-secondary);
-    background: var(--bg-soft);
-  }
-
-  .offline-pill {
-    font-size: 11.5px;
   }
 
   .loading-card,
@@ -371,26 +406,14 @@
     align-items: center;
     text-align: center;
     gap: 12px;
-    padding: 28px 18px;
-  }
-
-  .loading-mascot {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .loading-mascot p,
-  .error-card p {
-    margin: 0;
-    font-size: 13.5px;
-    color: var(--ink-secondary);
+    padding: 26px 18px;
   }
 
   .error-card h2 {
-    margin: 0;
-    font-size: 19px;
-    color: var(--ink-primary);
+    justify-content: center;
+  }
+
+  .error-card h2::after {
+    display: none;
   }
 </style>

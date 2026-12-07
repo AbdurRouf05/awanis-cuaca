@@ -3,26 +3,162 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#FFF7F9" />
+    <meta name="theme-color" content="#fcf3f6" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Awanis" />
     <meta
       name="description"
-      content="Awanis — Ramalan cuaca manis dan akurat untuk Lumajang, Pulau Jawa, dan Indonesia dengan rekomendasi waktu keluar dan rencana cadangan."
+      content="Awanis - Catatan cuaca manis & akurat untuk Lumajang, Pulau Jawa, dan Indonesia dengan rekomendasi jam pergi dan rencana cadangan."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <style>
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        color: #472233;
+        background:
+          radial-gradient(#47223314 1px, transparent 1.3px) 0 0 / 20px 20px,
+          #fcf3f6;
+        transition: opacity 0.45s ease, visibility 0.45s;
+        animation: sp-bye 0.4s 10s forwards;
+      }
+      #splash.out {
+        opacity: 0;
+        visibility: hidden;
+        animation: none;
+      }
+      #splash .sp-in {
+        display: grid;
+        justify-items: center;
+        text-align: center;
+        transition: transform 0.45s ease;
+      }
+      #splash.out .sp-in {
+        transform: scale(1.04);
+      }
+      #splash .sp-art {
+        position: relative;
+        width: 128px;
+        height: 124px;
+      }
+      #splash .sp-m {
+        width: 128px;
+        height: 124px;
+        overflow: visible;
+        filter: drop-shadow(3px 3px 0 #f2bed2);
+      }
+      #splash .sp-name {
+        margin-top: 14px;
+        padding: 0 0.14em;
+        font: 800 2.35rem/1.05 'Fraunces', Georgia, 'Times New Roman', serif;
+        letter-spacing: -0.01em;
+        background: linear-gradient(transparent 60%, #fdeb9a 60%, #fdeb9a 90%, transparent 90%);
+      }
+      #splash .sp-tag {
+        margin-top: 7px;
+        font: 600 1.4rem/1.1 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+        color: #b84774;
+      }
+      #splash .sp-dots {
+        display: flex;
+        gap: 8px;
+        margin-top: 20px;
+      }
+      #splash .sp-dots i {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #f2bed2;
+      }
+      #splash .sp-dots i:nth-child(2) {
+        background: #d96b96;
+      }
+      #splash .sp-dots i:nth-child(3) {
+        background: #b84774;
+      }
+      #splash .sp-pt {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      #splash .sp-pt i {
+        position: absolute;
+        top: -20px;
+        width: 8px;
+        height: 12px;
+        border-radius: 80% 8% 80% 8%;
+        background: #f2bed2;
+        opacity: 0.72;
+      }
+      #splash .sp-pt i:nth-child(1) { left: 10%; --d: 9s; --w: -2s; }
+      #splash .sp-pt i:nth-child(2) { left: 26%; --d: 12s; --w: -7s; background: #e796b5; }
+      #splash .sp-pt i:nth-child(3) { left: 48%; --d: 10s; --w: -4s; }
+      #splash .sp-pt i:nth-child(4) { left: 71%; --d: 11s; --w: -6s; background: #f5b3cb; }
+      #splash .sp-pt i:nth-child(5) { left: 88%; --d: 9.5s; --w: -1s; background: #e796b5; }
+      @media (prefers-reduced-motion: no-preference) {
+        #splash .sp-in { animation: sp-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+        #splash .sp-m { animation: sp-bob 2.4s ease-in-out infinite; }
+        #splash .sp-dots i { animation: sp-dot 1.2s ease-in-out infinite; }
+        #splash .sp-dots i:nth-child(2) { animation-delay: 0.15s; }
+        #splash .sp-dots i:nth-child(3) { animation-delay: 0.3s; }
+        #splash .sp-pt i { animation: sp-fall var(--d) linear var(--w) infinite; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash .sp-pt { display: none; }
+      }
+      @keyframes sp-pop { from { opacity: 0; transform: scale(0.9) translateY(8px); } }
+      @keyframes sp-bob { 50% { transform: translateY(-5px) rotate(-1.5deg); } }
+      @keyframes sp-dot { 0%, 60%, 100% { transform: none; opacity: 0.55; } 30% { transform: translateY(-6px); opacity: 1; } }
+      @keyframes sp-fall {
+        from { transform: translate(0, 0) rotate(0); }
+        50% { transform: translate(24px, 50vh) rotate(160deg); }
+        to { transform: translate(-10px, calc(100vh + 30px)) rotate(340deg); }
+      }
+      @keyframes sp-bye { to { opacity: 0; visibility: hidden; } }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Figtree:wght@500;600;700;800&family=Fraunces:opsz,wght,SOFT,WONK@9..144,600..800,100,1&display=swap"
       rel="stylesheet"
     />
-    <title>Awanis — Cuaca &amp; Teman Rencana</title>
+    <title>Awanis - Catatan Cuaca &amp; Jam Pergi</title>
   </head>
   <body>
+    <div id="splash" aria-hidden="true">
+      <div class="sp-pt"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="sp-in">
+        <div class="sp-art">
+          <svg class="sp-m" viewBox="0 0 128 124" fill="none">
+            <g stroke="#472233" stroke-width="2.5" stroke-linejoin="round">
+              <ellipse cx="44" cy="33" rx="11.5" ry="22" transform="rotate(-13 44 33)" fill="#fde7ef" />
+              <ellipse cx="84" cy="33" rx="11.5" ry="22" transform="rotate(14 84 33)" fill="#fde7ef" />
+              <path d="M64 38C91 38 111 55 111 81C111 103 92 113 64 113C36 113 17 103 17 81C17 55 37 38 64 38Z" fill="#fffdf9" />
+              <ellipse cx="48" cy="110.5" rx="8.5" ry="5.5" fill="#fffdf9" />
+              <ellipse cx="80" cy="110.5" rx="8.5" ry="5.5" fill="#fffdf9" />
+            </g>
+            <ellipse cx="44.6" cy="36" rx="5" ry="13.5" transform="rotate(-13 44 33)" fill="#f5b3cb" />
+            <ellipse cx="83.4" cy="36" rx="5" ry="13.5" transform="rotate(14 84 33)" fill="#f5b3cb" />
+            <ellipse cx="34" cy="81" rx="8.2" ry="5" fill="#f5b3cb" opacity="0.9" />
+            <ellipse cx="94" cy="81" rx="8.2" ry="5" fill="#f5b3cb" opacity="0.9" />
+            <path d="M61.4 76h5.2l-2.6 3z" fill="#d96b96" stroke="#d96b96" stroke-width="1.4" stroke-linejoin="round" />
+            <path d="M41 72q7-9 14 0M73 72q7-9 14 0" stroke="#472233" stroke-width="4" stroke-linecap="round" />
+            <path d="M57.6 81.5q6.4 9.2 12.8 0z" fill="#472233" stroke="#472233" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M60.4 85.8q3.6 2.6 7.2 0q-3.6-2.2-7.2 0z" fill="#f59bc0" />
+          </svg>
+        </div>
+        <b class="sp-name">Awanis</b>
+        <span class="sp-tag">catatan cuaca &amp; jam pergi</span>
+        <span class="sp-dots"><i></i><i></i><i></i></span>
+      </div>
+    </div>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -27,91 +27,81 @@
   function barStyle(min: number, max: number): string {
     const span = Math.max(1, globalMax - globalMin);
     const left = ((min - globalMin) / span) * 100;
-    const width = Math.max(14, ((max - min) / span) * 100);
+    const width = Math.max(16, ((max - min) / span) * 100);
     return `left: ${left.toFixed(1)}%; width: ${Math.min(100 - left, width).toFixed(1)}%;`;
   }
 </script>
 
-<section class="card hourly-card fade-in">
+<section class="card fade-in">
   <div class="card-head">
-    <h2 class="section-title">
-      <CuteIcons name="clock" size={18} />
-      Ramalan 24 Jam ke Depan
-    </h2>
-    <span class="head-hint">Geser ke samping</span>
+    <h2>Ramalan 24 Jam</h2>
+    <span class="hand hint-hand">geser ke samping</span>
   </div>
 
   <div class="hourly-scroll">
     {#each next24 as item, idx (item.time)}
-      <div class="hour-pill" class:now={idx === 0} class:calibrated={item.isCalibrated}>
+      <div class="hour-cell" class:now={idx === 0} class:calibrated={item.isCalibrated}>
         <span class="h-time">{idx === 0 ? 'Kini' : item.hourLabel}</span>
-        <div class="h-icon">
-          <CuteIcons name={categoryIcon(item.category, item.isDay)} size={24} />
-        </div>
-        <strong class="h-temp font-display tabular-nums">{item.temp}°</strong>
-        <div class="rain-meter" title={`Peluang hujan ${item.rainProb}%`}>
+        <span class="h-ic" class:wet={item.rainProb >= 50}>
+          <CuteIcons name={categoryIcon(item.category, item.isDay)} size={21} />
+        </span>
+        <strong class="font-display tabular-nums">{item.temp}°</strong>
+        <div class="rain-col" title={`Peluang hujan ${item.rainProb}%`}>
           <div class="rain-fill" style="height: {Math.max(12, item.rainProb)}%"></div>
         </div>
         <span class="h-rain tabular-nums">{item.rainProb}%</span>
         {#if item.isCalibrated}
-          <span class="cal-dot" title="Sudah disesuaikan dengan laporanmu"></span>
+          <span class="cal-dot" title="Sudah disesuaikan laporanmu"></span>
         {/if}
       </div>
     {/each}
   </div>
 </section>
 
-<section class="card daily-card fade-in">
+<section class="card fade-in">
   <div class="card-head">
-    <h2 class="section-title">
-      <CuteIcons name="calendar" size={18} />
-      Prakiraan 5 Hari
-    </h2>
-    <span class="head-hint">Peluang hujan & suhu</span>
+    <h2>Prakiraan 5 Hari</h2>
+    <span class="tiny">Hujan &amp; suhu</span>
   </div>
 
-  <div class="daily-list">
+  <ul class="list daily-list">
     {#each daily as day (day.date)}
-      <div class="daily-row">
+      <li>
         <div class="d-day">
           <strong>{day.dayLabel}</strong>
-          <small>{day.description}</small>
+          <small class="muted">{day.description}</small>
         </div>
         <div class="d-mid">
-          <CuteIcons name={categoryIcon(day.category, true)} size={22} />
+          <CuteIcons name={categoryIcon(day.category, true)} size={19} />
           <span class="d-rain tabular-nums">{day.rainProbMax}%</span>
         </div>
         <div class="d-temps">
-          <span class="t-min tabular-nums">{day.tempMin}°</span>
-          <div class="range-track">
-            <div class="range-fill" style={barStyle(day.tempMin, day.tempMax)}></div>
+          <span class="tiny tabular-nums">{day.tempMin}°</span>
+          <div class="bar range-bar">
+            <i style={barStyle(day.tempMin, day.tempMax)}></i>
           </div>
-          <span class="t-max tabular-nums">{day.tempMax}°</span>
+          <strong class="t-max tabular-nums">{day.tempMax}°</strong>
         </div>
-      </div>
+      </li>
     {/each}
-  </div>
+  </ul>
 </section>
 
 <style>
-  .hourly-card,
-  .daily-card {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
   .card-head {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 8px;
   }
 
-  .head-hint {
-    font-size: 11.5px;
-    color: var(--ink-muted);
-    font-weight: 600;
+  .card-head h2 {
+    margin-bottom: 0.45rem;
+  }
+
+  .hint-hand {
+    color: var(--p6);
+    font-size: 1.15rem;
   }
 
   .hourly-scroll {
@@ -121,61 +111,69 @@
     padding: 2px 2px 6px;
     scroll-snap-type: x proximity;
     scrollbar-width: thin;
-    scrollbar-color: var(--border-strong) transparent;
+    scrollbar-color: var(--p3) transparent;
   }
 
-  .hour-pill {
+  .hour-cell {
     position: relative;
-    flex: 0 0 64px;
+    flex: 0 0 60px;
     scroll-snap-align: start;
-    background: var(--bg-soft);
-    border: 1.5px solid var(--border-pink);
-    border-radius: 18px;
-    padding: 10px 6px;
+    background: var(--p1);
+    border: 1.5px solid var(--line);
+    border-radius: 16px;
+    padding: 9px 5px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
   }
 
-  .hour-pill.now {
-    background: #fff0f5;
-    border-color: var(--accent-pink);
-    box-shadow: var(--shadow-soft);
+  .hour-cell.now {
+    background: var(--paper);
+    border-color: var(--ink);
+    box-shadow: 2px 2px 0 var(--p3);
   }
 
-  .hour-pill.calibrated {
+  .hour-cell.calibrated {
     border-style: dashed;
-    border-color: var(--accent-pink-deep);
+    border-color: var(--p6);
   }
 
   .cal-dot {
     position: absolute;
-    top: 6px;
-    right: 6px;
+    top: 5px;
+    right: 5px;
     width: 6px;
     height: 6px;
-    border-radius: 999px;
-    background: var(--accent-pink);
+    border-radius: 50%;
+    background: var(--p6);
   }
 
   .h-time {
-    font-size: 11.5px;
+    font-size: 0.72rem;
     font-weight: 700;
-    color: var(--ink-secondary);
+    color: var(--muted);
   }
 
-  .h-temp {
-    font-size: 16px;
-    color: var(--ink-primary);
+  .h-ic {
+    color: var(--ink);
+    display: inline-flex;
   }
 
-  .rain-meter {
+  .h-ic.wet {
+    color: var(--sky2);
+  }
+
+  .hour-cell strong {
+    font-size: 1rem;
+  }
+
+  .rain-col {
     width: 8px;
-    height: 24px;
+    height: 22px;
     border-radius: 999px;
-    background: #ffffff;
-    border: 1px solid var(--border-pink);
+    background: var(--paper);
+    border: 1px solid var(--line);
     display: flex;
     align-items: flex-end;
     overflow: hidden;
@@ -183,59 +181,47 @@
 
   .rain-fill {
     width: 100%;
-    background: linear-gradient(180deg, #8ec5fc 0%, #5b9be6 100%);
+    background: var(--sky2);
     border-radius: 999px;
   }
 
   .h-rain {
-    font-size: 10.5px;
-    font-weight: 600;
-    color: var(--info-ink);
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--sky2);
   }
 
-  .daily-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .daily-row {
+  .daily-list li {
     display: grid;
-    grid-template-columns: 1.15fr 0.75fr 1.25fr;
-    align-items: center;
+    grid-template-columns: 1.15fr 0.7fr 1.25fr;
     gap: 8px;
-    padding: 9px 12px;
-    border-radius: 15px;
-    background: var(--bg-soft);
-    border: 1px solid var(--border-pink);
   }
 
   .d-day {
     display: flex;
     flex-direction: column;
-    line-height: 1.2;
+    line-height: 1.18;
   }
 
   .d-day strong {
-    font-size: 13.5px;
-    color: var(--ink-primary);
+    font-size: 0.88rem;
   }
 
   .d-day small {
-    font-size: 11px;
-    color: var(--ink-secondary);
+    font-size: 0.72rem;
   }
 
   .d-mid {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
+    color: var(--ink);
   }
 
   .d-rain {
-    font-size: 12px;
+    font-size: 0.78rem;
     font-weight: 700;
-    color: var(--info-ink);
+    color: var(--sky2);
   }
 
   .d-temps {
@@ -244,32 +230,18 @@
     gap: 6px;
   }
 
-  .t-min {
-    font-size: 12px;
-    color: var(--ink-secondary);
-  }
-
   .t-max {
-    font-size: 12.5px;
-    font-weight: 700;
-    color: var(--ink-primary);
+    font-size: 0.85rem;
   }
 
-  .range-track {
+  .range-bar {
     position: relative;
-    flex: 1;
-    height: 7px;
-    border-radius: 999px;
-    background: #ffffff;
-    border: 1px solid var(--border-pink);
-    overflow: hidden;
+    height: 10px;
   }
 
-  .range-fill {
+  .range-bar i {
     position: absolute;
     top: 0;
     bottom: 0;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #ffadc7 0%, #e8638f 100%);
   }
 </style>

@@ -14,6 +14,14 @@
   let { current, hourly, daily, checkedIds, onToggleChecklist }: Props = $props();
 
   const data = $derived(computeOutfitAndActivities(current, hourly, daily));
+  const doneCount = $derived(
+    data.outfit.checklist.filter((c) => checkedIds.includes(c.id)).length
+  );
+  const progressPct = $derived(
+    data.outfit.checklist.length > 0
+      ? Math.round((doneCount / data.outfit.checklist.length) * 100)
+      : 0
+  );
 
   function activityIcon(id: 'jemur' | 'motor' | 'olahraga' | 'nongkrong'): IconName {
     switch (id) {
@@ -37,53 +45,58 @@
 </script>
 
 <div class="gaya-stack fade-in">
+  <header class="page-head">
+    <h1>Bawaan &amp; Aktivitas</h1>
+    <p class="hand">biar siap pakai, nyaman, dan anti salah kostum</p>
+  </header>
+
   <!-- Outfit & Skincare Card -->
-  <section class="card outfit-card">
+  <section class="card washi-pink outfit-card">
     <div class="head-row">
-      <h2 class="section-title">
-        <CuteIcons name="sparkle" size={18} />
-        Saran Outfit &amp; Skincare
-      </h2>
-      <span class="pill pill-pink">{data.outfit.uvBadge}</span>
+      <h2>Pakaian &amp; Kulit</h2>
+      <span class="pill pill-caution">{data.outfit.uvBadge}</span>
     </div>
 
-    <div class="outfit-list">
-      <div class="outfit-row">
-        <div class="icon-circle"><CuteIcons name="jacket" size={18} /></div>
-        <div>
-          <strong>Atasan &amp; Luaran</strong>
-          <p>{data.outfit.topLayer}</p>
+    <ul class="list outfit-list">
+      <li>
+        <div class="outfit-item">
+          <span class="o-ic"><CuteIcons name="jacket" size={18} /></span>
+          <div>
+            <strong>Atasan &amp; Luaran</strong>
+            <p class="muted">{data.outfit.topLayer}</p>
+          </div>
         </div>
-      </div>
-
-      <div class="outfit-row">
-        <div class="icon-circle"><CuteIcons name="sandals" size={18} /></div>
-        <div>
-          <strong>Alas Kaki</strong>
-          <p>{data.outfit.footwear}</p>
+      </li>
+      <li>
+        <div class="outfit-item">
+          <span class="o-ic"><CuteIcons name="sandals" size={18} /></span>
+          <div>
+            <strong>Alas Kaki</strong>
+            <p class="muted">{data.outfit.footwear}</p>
+          </div>
         </div>
-      </div>
-
-      <div class="outfit-row">
-        <div class="icon-circle"><CuteIcons name="sunscreen" size={18} /></div>
-        <div>
-          <strong>Skincare &amp; UV</strong>
-          <p>{data.outfit.skincareTip}</p>
+      </li>
+      <li>
+        <div class="outfit-item">
+          <span class="o-ic"><CuteIcons name="sunscreen" size={18} /></span>
+          <div>
+            <strong>Skincare &amp; UV</strong>
+            <p class="muted">{data.outfit.skincareTip}</p>
+          </div>
         </div>
-      </div>
-    </div>
+      </li>
+    </ul>
   </section>
 
   <!-- Interactive Bag Checklist -->
   <section class="card checklist-card">
     <div class="head-row">
-      <h2 class="section-title">
-        <CuteIcons name="bag" size={18} />
-        Checklist Tas Manis
-      </h2>
-      <span class="count-tag">
-        {data.outfit.checklist.filter((c) => checkedIds.includes(c.id)).length}/{data.outfit.checklist.length} siap
-      </span>
+      <h2>Isi Tas Hari Ini</h2>
+      <span class="hand count-hand">{doneCount}/{data.outfit.checklist.length} siap</span>
+    </div>
+
+    <div class="bar-wrap">
+      <div class="bar"><i style="width: {progressPct}%"></i></div>
     </div>
 
     <div class="check-items">
@@ -100,14 +113,12 @@
               <CuteIcons name="check" size={14} />
             {/if}
           </span>
-          <span class="item-icon">
-            <CuteIcons name={item.icon} size={18} />
-          </span>
+          <span class="item-ic"><CuteIcons name={item.icon} size={17} /></span>
           <span class="item-text">
             <strong>{item.label}</strong>
             <small>{item.reason}</small>
           </span>
-          <span class="prio-tag" class:wajib={item.priority === 'wajib'}>
+          <span class="pill {item.priority === 'wajib' ? 'pill-rain' : ''}">
             {item.priority === 'wajib' ? 'Wajib' : 'Jaga-jaga'}
           </span>
         </button>
@@ -117,25 +128,22 @@
 
   <!-- Daily Activity Cards -->
   <section class="card activities-card">
-    <h2 class="section-title">
-      <CuteIcons name="heart" size={18} />
-      Rekomendasi Aktivitas Hari Ini
-    </h2>
+    <h2>Rekomendasi Aktivitas</h2>
 
     <div class="act-grid">
       {#each data.activities as act (act.id)}
         <article class="act-item">
           <div class="act-top">
-            <div class="act-title-wrap">
-              <span class="act-icon"><CuteIcons name={activityIcon(act.id)} size={18} /></span>
+            <div class="act-title">
+              <CuteIcons name={activityIcon(act.id)} size={18} />
               <strong>{act.title}</strong>
             </div>
             <span class="pill {pillClass(act.tone)}">{act.statusLabel}</span>
           </div>
-          <div class="act-window">Waktu terbaik: <strong>{act.bestWindow}</strong></div>
+          <div class="tiny">Waktu terbaik: <b>{act.bestWindow}</b></div>
           <p class="act-desc">{act.recommendation}</p>
-          <div class="act-planb">
-            <span>Plan B:</span> {act.planB}
+          <div class="journal-note" class:safe={act.tone === 'safe'} class:butter={act.tone === 'caution'} class:rain={act.tone === 'rain'} class:info={act.tone === 'info'}>
+            <b>Plan B:</b> {act.planB}
           </div>
         </article>
       {/each}
@@ -150,73 +158,75 @@
     gap: 14px;
   }
 
+  .outfit-card {
+    padding-top: 22px;
+  }
+
   .head-row {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 8px;
   }
 
-  .outfit-card,
-  .checklist-card,
-  .activities-card {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+  .head-row h2 {
+    margin-bottom: 0.3rem;
   }
 
-  .outfit-list {
+  .outfit-list li {
+    display: block;
+    padding: 0.65rem 0;
+  }
+
+  .outfit-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+  }
+
+  .o-ic {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    background: var(--p1);
+    border: 1.5px solid var(--line);
+    color: var(--p6);
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+  }
+
+  .outfit-item strong {
+    display: block;
+    font-size: 0.88rem;
+  }
+
+  .outfit-item p {
+    margin: 2px 0 0;
+    font-size: 0.83rem;
+    line-height: 1.44;
+  }
+
+  .checklist-card,
+  .activities-card {
     display: flex;
     flex-direction: column;
     gap: 10px;
   }
 
-  .outfit-row {
-    display: flex;
-    align-items: flex-start;
-    gap: 11px;
-    background: var(--bg-soft);
-    border: 1px solid var(--border-pink);
-    border-radius: 16px;
-    padding: 11px 12px;
+  .count-hand {
+    color: var(--p6);
+    font-size: 1.2rem;
   }
 
-  .icon-circle {
-    width: 36px;
-    height: 36px;
-    border-radius: 12px;
-    background: #ffffff;
-    border: 1px solid var(--border-pink);
-    color: var(--accent-pink-deep);
+  .bar-wrap {
     display: flex;
     align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  .outfit-row strong {
-    display: block;
-    font-size: 13px;
-    color: var(--ink-primary);
-  }
-
-  .outfit-row p {
-    margin: 2px 0 0;
-    font-size: 12.5px;
-    line-height: 1.45;
-    color: var(--ink-secondary);
-  }
-
-  .count-tag {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--accent-pink-deep);
   }
 
   .check-items {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     gap: 8px;
   }
 
@@ -225,53 +235,53 @@
     text-align: left;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 16px;
-    background: var(--bg-soft);
-    border: 1.5px solid var(--border-pink);
-    transition: opacity 0.15s ease, background-color 0.15s ease;
+    gap: 9px;
+    padding: 9px 11px;
+    border-radius: 15px;
+    background: var(--paper);
+    border: 1.5px solid var(--line);
+    transition: opacity 0.14s ease, background-color 0.14s ease;
   }
 
   .check-row.done {
-    background: #f6fcf9;
-    border-color: var(--safe-border);
-    opacity: 0.85;
+    background: var(--tint-mint);
+    border-color: var(--sage);
+    opacity: 0.86;
   }
 
   .check-box {
     width: 22px;
     height: 22px;
-    border-radius: 8px;
-    background: #ffffff;
-    border: 2px solid var(--border-strong);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: #ffffff;
-    flex-shrink: 0;
+    border-radius: 7px;
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    display: inline-grid;
+    place-items: center;
+    color: var(--paper);
+    flex: none;
   }
 
   .check-box.checked {
-    background: var(--safe-ink);
-    border-color: var(--safe-ink);
+    background: var(--mint2);
+    border-color: var(--mint2);
   }
 
-  .item-icon {
-    color: var(--accent-pink-deep);
+  .item-ic {
+    color: var(--p6);
     display: inline-flex;
+    flex: none;
   }
 
   .item-text {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    line-height: 1.25;
+    line-height: 1.2;
   }
 
   .item-text strong {
-    font-size: 13px;
-    color: var(--ink-primary);
+    font-size: 0.86rem;
   }
 
   .check-row.done .item-text strong {
@@ -279,42 +289,27 @@
   }
 
   .item-text small {
-    font-size: 11px;
-    color: var(--ink-secondary);
+    font-size: 0.74rem;
+    color: var(--muted);
     margin-top: 2px;
   }
 
-  .prio-tag {
-    font-size: 10.5px;
-    font-weight: 700;
-    padding: 3px 8px;
-    border-radius: 999px;
-    background: #ffffff;
-    color: var(--ink-secondary);
-    border: 1px solid var(--border-pink);
-    flex-shrink: 0;
-  }
-
-  .prio-tag.wajib {
-    background: var(--rain-bg);
-    color: var(--rain-ink);
-    border-color: var(--rain-border);
-  }
-
   .act-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    display: grid;
+    gap: 12px;
   }
 
   .act-item {
-    background: var(--bg-soft);
-    border: 1.5px solid var(--border-pink);
-    border-radius: 18px;
-    padding: 13px;
+    border-bottom: 1.5px dashed var(--p2);
+    padding-bottom: 12px;
     display: flex;
     flex-direction: column;
     gap: 6px;
+  }
+
+  .act-item:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
   }
 
   .act-top {
@@ -324,50 +319,16 @@
     gap: 8px;
   }
 
-  .act-title-wrap {
+  .act-title {
     display: flex;
     align-items: center;
-    gap: 8px;
-    color: var(--ink-primary);
-    font-size: 14.5px;
-  }
-
-  .act-icon {
-    width: 30px;
-    height: 30px;
-    border-radius: 10px;
-    background: #ffffff;
-    border: 1px solid var(--border-pink);
-    color: var(--accent-pink-deep);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .act-window {
-    font-size: 12px;
-    color: var(--ink-secondary);
+    gap: 7px;
+    font-size: 0.94rem;
   }
 
   .act-desc {
     margin: 0;
-    font-size: 12.8px;
-    line-height: 1.48;
-    color: var(--ink-primary);
-  }
-
-  .act-planb {
-    background: #ffffff;
-    border: 1px solid var(--border-pink);
-    border-radius: 12px;
-    padding: 8px 10px;
-    font-size: 12px;
-    line-height: 1.42;
-    color: var(--ink-secondary);
-  }
-
-  .act-planb span {
-    font-weight: 700;
-    color: var(--accent-pink-deep);
+    font-size: 0.85rem;
+    line-height: 1.46;
   }
 </style>

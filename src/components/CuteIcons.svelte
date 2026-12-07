@@ -36,7 +36,14 @@
     | 'heart'
     | 'droplet'
     | 'wind'
-    | 'sun-uv';
+    | 'sun-uv'
+    | 'phone'
+    | 'download'
+    | 'share'
+    | 'plus'
+    | 'dots'
+    | 'copy'
+    | 'close';
 
   interface Props {
     name: IconName;
@@ -57,61 +64,35 @@
   stroke-linecap="round"
   stroke-linejoin="round"
   aria-hidden="true"
-  class="cute-icon"
+  class="ic"
 >
   {#if name === 'sunny'}
-    <circle cx="12" cy="12" r="4.5" fill="#FFD166" stroke="#C97A2B" />
-    <path
-      d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
-      stroke="#E89A3C"
-    />
+    <circle cx="12" cy="12" r="4.2" />
+    <path d="M12 2.5v2M12 19.5v2M5 5l1.4 1.4M17.6 17.6L19 19M2.5 12h2M19.5 12h2M5 19l1.4-1.4M17.6 6.4L19 5" />
   {:else if name === 'partly-cloudy'}
-    <circle cx="15.5" cy="8.5" r="3.5" fill="#FFD166" stroke="#C97A2B" />
-    <path
-      d="M7 18.5h9.5a3.5 3.5 0 0 0 .4-7 4.8 4.8 0 0 0-9.2-1.2A4 4 0 0 0 7 18.5Z"
-      fill="#FFFFFF"
-      stroke="#5D3A47"
-    />
+    <circle cx="15.5" cy="8.5" r="3" />
+    <path d="M15.5 3v1M20 8.5h1M19 5l-.8.8" />
+    <path d="M6.8 18.5h9.4a3.3 3.3 0 0 0 .4-6.6 4.6 4.6 0 0 0-8.8-1.2A3.8 3.8 0 0 0 6.8 18.5Z" />
   {:else if name === 'cloudy'}
-    <path
-      d="M6.5 18h11a4 4 0 0 0 .5-8 5.4 5.4 0 0 0-10.4-1.3A4.5 4.5 0 0 0 6.5 18Z"
-      fill="#FCEBF1"
-      stroke="#5D3A47"
-    />
+    <path d="M6.5 17.5h11a3.8 3.8 0 0 0 .5-7.6 5.2 5.2 0 0 0-10-1.2A4.3 4.3 0 0 0 6.5 17.5Z" />
   {:else if name === 'drizzle'}
-    <path
-      d="M6.5 15h11a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.6-1.2A4 4 0 0 0 6.5 15Z"
-      fill="#FFFFFF"
-      stroke="#5D3A47"
-    />
-    <path d="M9 18.5v2M15 18.5v2M12 19.5v2" stroke="#5A96DB" />
+    <path d="M6.5 14.5h11a3.4 3.4 0 0 0 .4-6.8 4.8 4.8 0 0 0-9.2-1.1A3.9 3.9 0 0 0 6.5 14.5Z" />
+    <path d="M9 18v2M15 18v2M12 19v2" />
   {:else if name === 'rain'}
-    <path
-      d="M6.5 14.5h11a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.6-1.2A4 4 0 0 0 6.5 14.5Z"
-      fill="#F3E5EC"
-      stroke="#5D3A47"
-    />
-    <path d="M8.5 17.5l-1 3M12.5 17.5l-1 3M16.5 17.5l-1 3" stroke="#4C7BB8" />
+    <path d="M6.5 14h11a3.4 3.4 0 0 0 .4-6.8 4.8 4.8 0 0 0-9.2-1.1A3.9 3.9 0 0 0 6.5 14Z" />
+    <path d="M8.5 17l-1 3.2M12.5 17l-1 3.2M16.5 17l-1 3.2" />
   {:else if name === 'storm'}
-    <path
-      d="M6.5 14h11a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.6-1.2A4 4 0 0 0 6.5 14Z"
-      fill="#DFD0E6"
-      stroke="#5D3A47"
-    />
-    <path d="M13 14.5l-2.5 4h3l-2 3.5" stroke="#D9822B" />
+    <path d="M6.5 13.5h11a3.4 3.4 0 0 0 .4-6.8 4.8 4.8 0 0 0-9.2-1.1A3.9 3.9 0 0 0 6.5 13.5Z" />
+    <path d="M13 14l-2.5 4h3l-2 3.5" />
   {:else if name === 'night-clear'}
-    <path
-      d="M17.5 14.5A6.5 6.5 0 0 1 9.5 6.5a6.5 6.5 0 1 0 8 8Z"
-      fill="#FFE29A"
-      stroke="#8B6272"
-    />
+    <path d="M17.5 14.5A6.5 6.5 0 0 1 9.5 6.5a6.5 6.5 0 1 0 8 8Z" />
   {:else if name === 'home'}
     <path d="M3.5 10.5L12 3.5l8.5 7V19a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-8.5Z" />
     <path d="M9.5 21v-6a2.5 2.5 0 0 1 5 0v6" />
   {:else if name === 'calendar'}
     <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
     <path d="M8 3v4M16 3v4M3.5 9.5h17" />
-    <circle cx="12" cy="15" r="1.4" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="15" r="1.3" fill="currentColor" stroke="none" />
   {:else if name === 'bag'}
     <path d="M6 8.5h12l1.2 11a2 2 0 0 1-2 2H6.8a2 2 0 0 1-2-2L6 8.5Z" />
     <path d="M9 8.5V6.5a3 3 0 0 1 6 0v2" />
@@ -198,13 +179,32 @@
   {:else if name === 'sun-uv'}
     <circle cx="12" cy="12" r="4" />
     <path d="M12 3v2M12 19v2M4.5 12H3M21 12h-1.5M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4" />
+  {:else if name === 'phone'}
+    <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
+    <path d="M10.5 18h3" />
+  {:else if name === 'download'}
+    <path d="M12 3.5v11.5M7.5 10.5L12 15l4.5-4.5M4.5 19h15" />
+  {:else if name === 'share'}
+    <path d="M12 14.5V4M8 8l4-4 4 4M5 13.5v4.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4.5" />
+  {:else if name === 'plus'}
+    <rect x="4" y="4" width="16" height="16" rx="3.5" />
+    <path d="M12 8.5v7M8.5 12h7" />
+  {:else if name === 'dots'}
+    <circle cx="12" cy="5.5" r="1.4" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="18.5" r="1.4" fill="currentColor" stroke="none" />
+  {:else if name === 'copy'}
+    <rect x="9" y="9" width="11" height="11" rx="2.5" />
+    <path d="M5 15H4.5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5" />
+  {:else if name === 'close'}
+    <path d="M6 6l12 12M18 6L6 18" />
   {/if}
 </svg>
 
 <style>
-  .cute-icon {
+  .ic {
     display: inline-block;
     flex-shrink: 0;
-    vertical-align: middle;
+    vertical-align: -0.18em;
   }
 </style>

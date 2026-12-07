@@ -29,7 +29,6 @@
 
   const advice = $derived(computePlanAdvice(hourly, query));
   const selectedHourLabel = $derived(hourly[startHourOffset]?.hourLabel ?? 'Sekarang');
-
   const maxSlider = $derived(Math.max(0, Math.min(23, hourly.length - 1)));
 
   const tonePillClass = $derived.by(() => {
@@ -51,31 +50,24 @@
 </script>
 
 <div class="plan-stack fade-in">
-  <section class="card plan-controls">
-    <div class="plan-header">
-      <div>
-        <h2 class="section-title">
-          <CuteIcons name="calendar" size={18} />
-          Mau Keluar Jam Berapa?
-        </h2>
-        <p class="sub">
-          Atur jam pergi di <strong>{locationName}</strong> untuk dapat saran sebelum, sesudah, dan Plan A/B.
-        </p>
-      </div>
-    </div>
+  <header class="page-head">
+    <h1>Jam Pergi</h1>
+    <p class="hand">hitung waktu keluar terbaik di {locationName}</p>
+  </header>
 
+  <section class="card plan-controls">
     <div class="field-group">
       <div class="field-head">
-        <span>Jam Berangkat</span>
-        <strong class="font-display">{selectedHourLabel}</strong>
+        <span>Jam berangkat</span>
+        <strong class="font-display hl">{selectedHourLabel}</strong>
       </div>
-      <div class="chip-row">
+      <div class="chips">
         {#each quickOffsets as item}
           {#if item.offset <= maxSlider}
             <button
               type="button"
-              class="chip-btn"
-              class:active={startHourOffset === item.offset}
+              class="chip"
+              class:sel={startHourOffset === item.offset}
               onclick={() => (startHourOffset = item.offset)}
             >
               {item.label}
@@ -88,22 +80,22 @@
         min="0"
         max={maxSlider}
         bind:value={startHourOffset}
-        class="pink-slider"
+        class="sakura-slider"
         aria-label="Pilih jam berangkat"
       />
     </div>
 
     <div class="field-group">
       <div class="field-head">
-        <span>Durasi di Luar</span>
+        <span>Durasi di luar</span>
         <strong>{durationHours} Jam</strong>
       </div>
-      <div class="chip-row">
+      <div class="chips">
         {#each durations as d}
           <button
             type="button"
-            class="chip-btn"
-            class:active={durationHours === d}
+            class="chip"
+            class:sel={durationHours === d}
             onclick={() => (durationHours = d)}
           >
             {d} Jam
@@ -116,32 +108,32 @@
       <div class="field-head">
         <span>Transportasi</span>
       </div>
-      <div class="chip-row three-col">
+      <div class="chips">
         <button
           type="button"
-          class="chip-btn"
-          class:active={transport === 'motor'}
+          class="chip"
+          class:sel={transport === 'motor'}
           onclick={() => (transport = 'motor')}
         >
-          <CuteIcons name="scooter" size={16} />
+          <CuteIcons name="scooter" size={15} />
           Motor
         </button>
         <button
           type="button"
-          class="chip-btn"
-          class:active={transport === 'jalan'}
+          class="chip"
+          class:sel={transport === 'jalan'}
           onclick={() => (transport = 'jalan')}
         >
-          <CuteIcons name="walk" size={16} />
+          <CuteIcons name="walk" size={15} />
           Jalan Kaki
         </button>
         <button
           type="button"
-          class="chip-btn"
-          class:active={transport === 'mobil'}
+          class="chip"
+          class:sel={transport === 'mobil'}
           onclick={() => (transport = 'mobil')}
         >
-          <CuteIcons name="car" size={16} />
+          <CuteIcons name="car" size={15} />
           Mobil
         </button>
       </div>
@@ -149,88 +141,80 @@
 
     <div class="field-group">
       <div class="field-head">
-        <span>Jenis Aktivitas</span>
+        <span>Agenda</span>
       </div>
-      <div class="chip-row two-col">
+      <div class="chips">
         <button
           type="button"
-          class="chip-btn"
-          class:active={activity === 'nongkrong'}
+          class="chip"
+          class:sel={activity === 'nongkrong'}
           onclick={() => (activity = 'nongkrong')}
         >
-          <CuteIcons name="coffee" size={16} />
+          <CuteIcons name="coffee" size={15} />
           Nongkrong
         </button>
         <button
           type="button"
-          class="chip-btn"
-          class:active={activity === 'urusan'}
+          class="chip"
+          class:sel={activity === 'urusan'}
           onclick={() => (activity = 'urusan')}
         >
-          <CuteIcons name="bag" size={16} />
+          <CuteIcons name="bag" size={15} />
           Urusan / Belanja
         </button>
         <button
           type="button"
-          class="chip-btn"
-          class:active={activity === 'kuliah-kerja'}
+          class="chip"
+          class:sel={activity === 'kuliah-kerja'}
           onclick={() => (activity = 'kuliah-kerja')}
         >
-          <CuteIcons name="clock" size={16} />
+          <CuteIcons name="clock" size={15} />
           Kuliah / Kerja
         </button>
         <button
           type="button"
-          class="chip-btn"
-          class:active={activity === 'olahraga'}
+          class="chip"
+          class:sel={activity === 'olahraga'}
           onclick={() => (activity = 'olahraga')}
         >
-          <CuteIcons name="sparkle" size={16} />
+          <CuteIcons name="sparkle" size={15} />
           Olahraga / Jalan
         </button>
       </div>
     </div>
   </section>
 
-  <!-- Result Card -->
-  <section class="card result-card">
+  <!-- Result Sticker Card -->
+  <section class="card washi-butter result-card">
     <div class="result-top">
       <div>
         <span class="pill {tonePillClass}">{advice.verdictTitle}</span>
         <div class="window-range font-display">{advice.windowLabel}</div>
       </div>
-      <div class="score-badge">
-        <span class="score-num font-display tabular-nums">{advice.score}</span>
-        <small>Skor Nyaman</small>
+      <div class="score-stamp">
+        <b class="font-display tabular-nums">{advice.score}</b>
+        <small>dari 100</small>
       </div>
     </div>
 
     <p class="result-summary">{advice.summary}</p>
 
-    <div class="mini-metrics">
-      <div>
-        <span>Hujan Maks</span>
+    <ul class="list compact-metrics">
+      <li>
+        <span class="muted">Peluang hujan maks</span>
         <strong class="tabular-nums">{advice.maxRainProb}%</strong>
-      </div>
-      <div>
-        <span>Terasa</span>
-        <strong class="tabular-nums">{advice.peakTemp}°C</strong>
-      </div>
-      <div>
-        <span>UV Maks</span>
-        <strong class="tabular-nums">{advice.maxUv.toFixed(0)}</strong>
-      </div>
-      <div>
-        <span>Angin</span>
-        <strong class="tabular-nums">{advice.maxWind} km/j</strong>
-      </div>
-    </div>
+      </li>
+      <li>
+        <span class="muted">Suhu terasa puncak</span>
+        <strong class="tabular-nums">{advice.peakTemp}°C · UV {advice.maxUv.toFixed(0)} · Angin {advice.maxWind} km/j</strong>
+      </li>
+    </ul>
 
     {#if advice.earlierOption || advice.laterOption}
-      <div class="shift-box">
-        <div class="shift-title">
-          <CuteIcons name="arrow-shift" size={16} />
-          Opsi Waktu Lebih Aman
+      <div class="soft-card shift-box">
+        <div class="shift-head">
+          <CuteIcons name="arrow-shift" size={15} />
+          <b>Opsi Geser Waktu Lebih Nyaman</b>
         </div>
         <div class="shift-grid">
           {#if advice.earlierOption}
@@ -239,9 +223,9 @@
               class="shift-btn"
               onclick={() => (startHourOffset = advice.earlierOption!.offset)}
             >
-              <span class="shift-tag">Maju Lebih Awal</span>
+              <small>Maju lebih awal</small>
               <strong class="font-display">{advice.earlierOption.timeLabel}</strong>
-              <small>{advice.earlierOption.reason} (Skor {advice.earlierOption.score})</small>
+              <span>{advice.earlierOption.reason}</span>
             </button>
           {/if}
           {#if advice.laterOption}
@@ -250,27 +234,24 @@
               class="shift-btn"
               onclick={() => (startHourOffset = advice.laterOption!.offset)}
             >
-              <span class="shift-tag">Geser Sesudah Reda</span>
+              <small>Geser sesudah reda</small>
               <strong class="font-display">{advice.laterOption.timeLabel}</strong>
-              <small>{advice.laterOption.reason} (Skor {advice.laterOption.score})</small>
+              <span>{advice.laterOption.reason}</span>
             </button>
           {/if}
         </div>
       </div>
     {/if}
 
-    <div class="plans-list">
-      <div class="plan-item plan-a">
-        <span class="plan-label">Plan A - Kalau Beneran Terjadi</span>
-        <p>{advice.planIfHappens}</p>
+    <div class="notes-stack">
+      <div class="journal-note rain">
+        <b>Plan A — Kalau beneran terjadi:</b> {advice.planIfHappens}
       </div>
-      <div class="plan-item plan-b">
-        <span class="plan-label">Plan B - Kalau Ternyata Batal / Cerah</span>
-        <p>{advice.planIfNotHappens}</p>
+      <div class="journal-note safe">
+        <b>Plan B — Kalau ternyata batal / cerah:</b> {advice.planIfNotHappens}
       </div>
-      <div class="plan-item plan-c">
-        <span class="plan-label">Antisipasi Datang Lebih Cepat atau Telat</span>
-        <p>{advice.planIfShifted}</p>
+      <div class="journal-note info">
+        <b>Kalau datang lebih cepat atau telat:</b> {advice.planIfShifted}
       </div>
     </div>
   </section>
@@ -289,66 +270,36 @@
     gap: 14px;
   }
 
-  .sub {
-    margin: 4px 0 0;
-    font-size: 12.8px;
-    color: var(--ink-secondary);
-    line-height: 1.45;
-  }
-
   .field-group {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 7px;
   }
 
   .field-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 12.8px;
+    font-size: 0.86rem;
     font-weight: 700;
-    color: var(--ink-primary);
   }
 
   .field-head strong {
-    color: var(--accent-pink-deep);
-    font-size: 14px;
+    font-size: 0.96rem;
   }
 
-  .chip-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-  }
-
-  .chip-row .chip-btn {
-    flex: 1 1 auto;
-    padding: 8px 10px;
-    font-size: 12.5px;
-  }
-
-  .three-col {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  .two-col {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .pink-slider {
+  .sakura-slider {
     width: 100%;
-    accent-color: var(--accent-pink);
+    accent-color: var(--p6);
     cursor: pointer;
     height: 6px;
   }
 
   .result-card {
+    padding-top: 22px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 11px;
   }
 
   .result-top {
@@ -360,86 +311,54 @@
 
   .window-range {
     margin-top: 6px;
-    font-size: 22px;
-    font-weight: 700;
-    color: var(--ink-primary);
+    font-size: 1.45rem;
+    font-weight: 800;
   }
 
-  .score-badge {
-    min-width: 80px;
-    padding: 8px 12px;
-    border-radius: 18px;
-    background: var(--bg-soft);
-    border: 1.5px solid var(--border-pink);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    line-height: 1.1;
+  .score-stamp {
+    min-width: 78px;
+    padding: 7px 10px;
+    border-radius: 16px;
+    background: var(--p1);
+    border: 1.5px dashed var(--p4);
+    text-align: center;
+    line-height: 1.05;
   }
 
-  .score-num {
-    font-size: 24px;
-    font-weight: 700;
-    color: var(--accent-pink-deep);
+  .score-stamp b {
+    display: block;
+    font-size: 1.55rem;
+    color: var(--p6);
   }
 
-  .score-badge small {
-    font-size: 10.5px;
+  .score-stamp small {
+    font-size: 0.72rem;
     font-weight: 600;
-    color: var(--ink-secondary);
+    color: var(--muted);
   }
 
   .result-summary {
     margin: 0;
-    font-size: 13.5px;
-    line-height: 1.5;
-    color: var(--ink-primary);
+    font-size: 0.9rem;
+    line-height: 1.48;
   }
 
-  .mini-metrics {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-  }
-
-  .mini-metrics > div {
-    background: var(--bg-soft);
-    border: 1px solid var(--border-pink);
-    border-radius: 14px;
-    padding: 8px 6px;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .mini-metrics span {
-    font-size: 10.5px;
-    color: var(--ink-secondary);
-  }
-
-  .mini-metrics strong {
-    font-size: 13px;
-    color: var(--ink-primary);
+  .compact-metrics li {
+    min-height: 36px;
+    font-size: 0.85rem;
   }
 
   .shift-box {
-    background: var(--bg-soft);
-    border: 1.5px solid var(--border-pink);
-    border-radius: 18px;
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
+    display: grid;
     gap: 8px;
   }
 
-  .shift-title {
+  .shift-head {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 12.5px;
-    font-weight: 700;
-    color: var(--accent-pink-deep);
+    font-size: 0.84rem;
+    color: var(--p6);
   }
 
   .shift-grid {
@@ -450,71 +369,33 @@
 
   .shift-btn {
     text-align: left;
-    background: #ffffff;
-    border: 1.5px solid var(--border-strong);
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
     border-radius: 14px;
-    padding: 10px 12px;
+    padding: 8px 10px;
+    box-shadow: 2px 2px 0 var(--p3);
     display: flex;
     flex-direction: column;
-    gap: 2px;
-  }
-
-  .shift-tag {
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--safe-ink);
-  }
-
-  .shift-btn strong {
-    font-size: 16px;
-    color: var(--ink-primary);
+    gap: 1px;
   }
 
   .shift-btn small {
-    font-size: 11px;
-    color: var(--ink-secondary);
-  }
-
-  .plans-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .plan-item {
-    border-radius: 16px;
-    padding: 11px 13px;
-    border: 1.5px solid var(--border-pink);
-    background: #fffafc;
-  }
-
-  .plan-item.plan-a {
-    background: var(--rain-bg);
-    border-color: var(--rain-border);
-  }
-
-  .plan-item.plan-b {
-    background: var(--safe-bg);
-    border-color: var(--safe-border);
-  }
-
-  .plan-item.plan-c {
-    background: var(--info-bg);
-    border-color: var(--info-border);
-  }
-
-  .plan-label {
-    display: block;
-    font-size: 11.5px;
+    font-size: 0.72rem;
     font-weight: 700;
-    color: var(--ink-primary);
-    margin-bottom: 4px;
+    color: var(--mint2);
   }
 
-  .plan-item p {
-    margin: 0;
-    font-size: 12.8px;
-    line-height: 1.48;
-    color: var(--ink-primary);
+  .shift-btn strong {
+    font-size: 1.05rem;
+  }
+
+  .shift-btn span {
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+
+  .notes-stack {
+    display: grid;
+    gap: 8px;
   }
 </style>

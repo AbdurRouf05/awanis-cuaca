@@ -1,6 +1,7 @@
 <script lang="ts">
   import AwanisMascot from './AwanisMascot.svelte';
   import CuteIcons from './CuteIcons.svelte';
+  import SakuraDeco from './SakuraDeco.svelte';
   import { categoryToMascotMood } from '../lib/weatherApi';
   import type { QuickWindowAdvice, WeatherBundle } from '../lib/types';
 
@@ -8,7 +9,9 @@
     bundle: WeatherBundle;
     quickWindow: QuickWindowAdvice;
     loading?: boolean;
+    isStandalone?: boolean;
     onRefresh: () => void;
+    onOpenInstall: () => void;
     onOpenLocations: () => void;
     onOpenPlanner: () => void;
   }
@@ -17,7 +20,9 @@
     bundle,
     quickWindow,
     loading = false,
+    isStandalone = false,
     onRefresh,
+    onOpenInstall,
     onOpenLocations,
     onOpenPlanner
   }: Props = $props();
@@ -28,9 +33,12 @@
     categoryToMascotMood(bundle.current.category, bundle.current.isDay)
   );
 
-  const sourceLabel = $derived.by(() => {
-    if (bundle.isOfflineCache) return 'Cache Offline';
-    if (bundle.sources.includes('bmkg')) return 'BMKG + Open-Meteo';
+  const sourceText = $derived.by(() => {
+    if (bundle.isOfflineCache) return 'Data tersimpan offline di HP';
+    if (bundle.sources.includes('bmkg') && bundle.bmkg?.kecamatan) {
+      return `BMKG (${bundle.bmkg.desa || bundle.bmkg.kecamatan}) & Open-Meteo`;
+    }
+    if (bundle.sources.includes('bmkg')) return 'BMKG & Open-Meteo';
     return 'Open-Meteo';
   });
 
@@ -44,237 +52,243 @@
     }
     return 'pill-info';
   });
+
+  const handGreeting = $derived(
+    bundle.current.isDay ? 'catatan langit hari ini' : 'catatan langit malam ini'
+  );
 </script>
 
-<section class="card hero-card fade-in">
-  <div class="hero-top">
-    <button type="button" class="loc-btn" onclick={onOpenLocations} title="Ganti wilayah">
-      <CuteIcons name="map-pin" size={16} />
-      <span class="loc-text">
-        <strong>{bundle.location.name}</strong>
-        <small>{bundle.location.subtitle}</small>
+<!-- Open-air Journal Hero -->
+<header class="journal-hero fade-in">
+  <div class="hero-mascot-wrap">
+    <SakuraDeco kind="sprig" className="hero-sprig" />
+    <AwanisMascot mood={mascotMood} size={88} />
+  </div>
+
+  <div class="hero-copy">
+    <p class="hand hero-date">{handGreeting}</p>
+    <button type="button" class="hero-loc-btn" onclick={onOpenLocations} title="Ganti wilayah">
+      <h1 class="hero-title"><span class="hl">{bundle.location.name}</span></h1>
+    </button>
+    <p class="hero-sub">
+      <CuteIcons name="map-pin" size={14} />
+      {bundle.location.subtitle}
+    </p>
+  </div>
+
+  <div class="hero-actions">
+    {#if !isStandalone}
+      <button
+        type="button"
+        class="icon-btn"
+        onclick={onOpenInstall}
+        aria-label="Pasang Awanis jadi aplikasi"
+        title="Pasang aplikasi (~230 KB)"
+      >
+        <CuteIcons name="phone" size={18} />
+      </button>
+    {/if}
+    <button
+      type="button"
+      class="icon-btn"
+      onclick={onRefresh}
+      disabled={loading}
+      aria-label="Perbarui data cuaca"
+      title="Perbarui cuaca"
+    >
+      <span class:spinning={loading}>
+        <CuteIcons name="refresh" size={18} />
       </span>
     </button>
+  </div>
+</header>
 
-    <div class="top-actions">
-      <span class="pill pill-pink source-pill">
-        {#if bundle.isOfflineCache}
-          <CuteIcons name="offline" size={13} />
-        {:else}
-          <CuteIcons name="sparkle" size={13} />
-        {/if}
-        {sourceLabel}
+<!-- Main Weather Sticker Card -->
+<section class="card washi-pink weather-card fade-in">
+  <div class="weather-top">
+    <div class="temp-display">
+      <span class="temp-num font-display tabular-nums">
+        <span class="hl">{bundle.current.temp}°</span>
       </span>
-
-      <button
-        type="button"
-        class="refresh-btn"
-        onclick={onRefresh}
-        disabled={loading}
-        aria-label="Perbarui data cuaca"
-      >
-        <span class:spinning={loading}>
-          <CuteIcons name="refresh" size={17} />
-        </span>
-      </button>
-    </div>
-  </div>
-
-  <div class="hero-main">
-    <div class="mascot-wrap">
-      <AwanisMascot mood={mascotMood} size={138} />
+      <span class="temp-c">C</span>
     </div>
 
-    <div class="temp-block">
-      <div class="temp-row">
-        <span class="temp-value font-display tabular-nums">{bundle.current.temp}°</span>
-        <span class="temp-unit">C</span>
-      </div>
-      <div class="weather-desc">{bundle.current.description}</div>
-      <div class="feels-like">
-        Terasa seperti <strong>{bundle.current.apparentTemp}°C</strong>
-      </div>
-      {#if bundle.bmkg?.kecamatan}
-        <div class="bmkg-sub">
-          BMKG: {bundle.bmkg.desa || bundle.bmkg.kecamatan}, {bundle.bmkg.kotkab}
-        </div>
-      {/if}
-    </div>
-  </div>
-
-  <div class="stats-grid">
-    <div class="stat-item">
-      <CuteIcons name="droplet" size={16} />
-      <span>Hujan</span>
-      <strong class="tabular-nums">{bundle.current.rainProb}%</strong>
-    </div>
-    <div class="stat-item">
-      <CuteIcons name="wind" size={16} />
-      <span>Angin</span>
-      <strong class="tabular-nums">{bundle.current.windKmh} km/j</strong>
-    </div>
-    <div class="stat-item">
-      <CuteIcons name="sun-uv" size={16} />
-      <span>UV</span>
-      <strong class="tabular-nums">{bundle.current.uvIndex.toFixed(0)}</strong>
-    </div>
-    <div class="stat-item">
-      <CuteIcons name="umbrella" size={16} />
-      <span>Lembap</span>
-      <strong class="tabular-nums">{bundle.current.humidity}%</strong>
-    </div>
-  </div>
-
-  <!-- Quick Departure Window Highlight -->
-  <div class="window-box">
-    <div class="window-header">
-      <span class="pill {statusPillClass}">
-        <CuteIcons name="clock" size={13} />
-        {quickWindow.badgeLabel}
+    <div class="weather-meta">
+      <strong class="weather-label font-display">{bundle.current.description}</strong>
+      <span class="muted feels">
+        Terasa seperti <b>{bundle.current.apparentTemp}°C</b> · Lembap {bundle.current.humidity}%
       </span>
-      <button type="button" class="link-btn" onclick={onOpenPlanner}>
-        Hitung Jam Pergi
-      </button>
     </div>
+  </div>
 
-    <h2 class="window-headline font-display">{quickWindow.headline}</h2>
-    <p class="window-sub">{quickWindow.subtext}</p>
-
-    {#if quickWindow.leaveBefore || quickWindow.waitUntil}
-      <div class="window-chips">
-        {#if quickWindow.leaveBefore}
-          <div class="time-card safe-tint">
-            <span class="time-tag">Pergi Sebelum</span>
-            <strong class="font-display">{quickWindow.leaveBefore.timeLabel}</strong>
-            <small>{quickWindow.leaveBefore.durationText}</small>
-          </div>
-        {/if}
-        {#if quickWindow.waitUntil}
-          <div class="time-card info-tint">
-            <span class="time-tag">Atau Tunggu Reda</span>
-            <strong class="font-display">{quickWindow.waitUntil.timeLabel}</strong>
-            <small>Perkiraan mulai lega</small>
-          </div>
-        {/if}
-      </div>
-    {/if}
-
-    <!-- Plan A vs Plan B vs Shifted Mini Tabs -->
-    <div class="scenario-switch" role="tablist" aria-label="Skenario cuaca">
-      <button
-        type="button"
-        role="tab"
-        aria-selected={scenarioTab === 'happens'}
-        class="sc-tab"
-        class:active={scenarioTab === 'happens'}
-        onclick={() => (scenarioTab = 'happens')}
-      >
-        Kalau Beneran Terjadi
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={scenarioTab === 'not-happens'}
-        class="sc-tab"
-        class:active={scenarioTab === 'not-happens'}
-        onclick={() => (scenarioTab = 'not-happens')}
-      >
-        Kalau Gak Jadi
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={scenarioTab === 'shifted'}
-        class="sc-tab"
-        class:active={scenarioTab === 'shifted'}
-        onclick={() => (scenarioTab = 'shifted')}
-      >
-        Cepat / Telat
-      </button>
+  <div class="journal-stats">
+    <div class="j-stat">
+      <b class="font-display tabular-nums">{bundle.current.rainProb}%</b>
+      <small>Peluang hujan</small>
     </div>
-
-    <div class="scenario-body">
-      {#if scenarioTab === 'happens'}
-        <p>{quickWindow.ifHappens}</p>
-      {:else if scenarioTab === 'not-happens'}
-        <p>{quickWindow.ifNotHappens}</p>
-      {:else}
-        <p>{quickWindow.ifShifted}</p>
-      {/if}
+    <div class="j-stat">
+      <b class="font-display tabular-nums">{bundle.current.uvIndex.toFixed(0)}</b>
+      <small>Indeks UV</small>
     </div>
+    <div class="j-stat">
+      <b class="font-display tabular-nums">{bundle.current.windKmh}</b>
+      <small>Angin km/j</small>
+    </div>
+  </div>
+
+  <div class="source-foot">
+    <CuteIcons name={bundle.isOfflineCache ? 'offline' : 'sparkle'} size={13} />
+    <span>Sumber: {sourceText}</span>
   </div>
 </section>
 
+<!-- Departure & Backup Plan Card -->
+<section class="card window-card fade-in">
+  <div class="window-head">
+    <h2>Saran Jam Keluar</h2>
+    <span class="pill {statusPillClass}">{quickWindow.badgeLabel}</span>
+  </div>
+
+  <p class="window-headline font-display">{quickWindow.headline}</p>
+  <p class="muted window-sub">{quickWindow.subtext}</p>
+
+  {#if quickWindow.leaveBefore || quickWindow.waitUntil}
+    <div class="ticket-row">
+      {#if quickWindow.leaveBefore}
+        <div class="ticket safe">
+          <small>Pergi sebelum</small>
+          <strong class="font-display">{quickWindow.leaveBefore.timeLabel}</strong>
+          <span>{quickWindow.leaveBefore.durationText}</span>
+        </div>
+      {/if}
+      {#if quickWindow.waitUntil}
+        <div class="ticket info">
+          <small>Atau tunggu reda</small>
+          <strong class="font-display">{quickWindow.waitUntil.timeLabel}</strong>
+          <span>Perkiraan mulai lega</span>
+        </div>
+      {/if}
+    </div>
+  {/if}
+
+  <div class="chips" role="tablist" aria-label="Skenario cuaca">
+    <button
+      type="button"
+      role="tab"
+      aria-selected={scenarioTab === 'happens'}
+      class="chip"
+      class:sel={scenarioTab === 'happens'}
+      onclick={() => (scenarioTab = 'happens')}
+    >
+      Kalau kejadian
+    </button>
+    <button
+      type="button"
+      role="tab"
+      aria-selected={scenarioTab === 'not-happens'}
+      class="chip"
+      class:sel={scenarioTab === 'not-happens'}
+      onclick={() => (scenarioTab = 'not-happens')}
+    >
+      Kalau batal
+    </button>
+    <button
+      type="button"
+      role="tab"
+      aria-selected={scenarioTab === 'shifted'}
+      class="chip"
+      class:sel={scenarioTab === 'shifted'}
+      onclick={() => (scenarioTab = 'shifted')}
+    >
+      Cepat / telat
+    </button>
+  </div>
+
+  <div
+    class="journal-note"
+    class:rain={scenarioTab === 'happens'}
+    class:safe={scenarioTab === 'not-happens'}
+    class:info={scenarioTab === 'shifted'}
+  >
+    {#if scenarioTab === 'happens'}
+      {quickWindow.ifHappens}
+    {:else if scenarioTab === 'not-happens'}
+      {quickWindow.ifNotHappens}
+    {:else}
+      {quickWindow.ifShifted}
+    {/if}
+  </div>
+
+  <button type="button" class="btn soft" onclick={onOpenPlanner}>
+    <CuteIcons name="clock" size={17} />
+    Atur Jam Pergi Sendiri
+  </button>
+</section>
+
 <style>
-  .hero-card {
-    background: linear-gradient(180deg, #ffffff 0%, #fff9fb 100%);
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .hero-top {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 10px;
-  }
-
-  .loc-btn {
-    display: inline-flex;
+  .journal-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 12px;
     align-items: center;
-    gap: 8px;
-    padding: 6px 12px 6px 9px;
-    background: var(--bg-soft);
-    border: 1.5px solid var(--border-pink);
-    border-radius: 16px;
+    padding: 4px 2px 2px;
+  }
+
+  .hero-mascot-wrap {
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero-mascot-wrap :global(.hero-sprig) {
+    position: absolute;
+    z-index: -1;
+    left: -10px;
+    bottom: -4px;
+    height: 54px;
+    transform: rotate(-24deg);
+  }
+
+  .hero-copy {
+    min-width: 0;
+  }
+
+  .hero-date {
+    margin: 0;
+    color: var(--p6);
+    font-size: 1.28rem;
+  }
+
+  .hero-loc-btn {
+    display: block;
     text-align: left;
-    color: var(--accent-pink-deep);
-    transition: transform 0.14s ease;
+    padding: 0;
+    max-width: 100%;
   }
 
-  .loc-btn:active {
-    transform: scale(0.98);
+  .hero-title {
+    margin: 2px 0 0;
+    font-size: 1.72rem;
+    line-height: 1.12;
+    overflow-wrap: anywhere;
   }
 
-  .loc-text {
+  .hero-sub {
+    margin: 4px 0 0;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--muted);
     display: flex;
-    flex-direction: column;
-    line-height: 1.15;
+    align-items: center;
+    gap: 4px;
   }
 
-  .loc-text strong {
-    font-size: 13.5px;
-    color: var(--ink-primary);
-  }
-
-  .loc-text small {
-    font-size: 11px;
-    color: var(--ink-secondary);
-  }
-
-  .top-actions {
+  .hero-actions {
     display: flex;
     align-items: center;
     gap: 6px;
-  }
-
-  .source-pill {
-    font-size: 11px;
-    padding: 5px 10px;
-    white-space: nowrap;
-  }
-
-  .refresh-btn {
-    width: 34px;
-    height: 34px;
-    border-radius: 12px;
-    background: var(--bg-soft);
-    border: 1.5px solid var(--border-pink);
-    color: var(--accent-pink-deep);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    align-self: flex-start;
+    margin-top: 2px;
   }
 
   .spinning {
@@ -288,211 +302,175 @@
     }
   }
 
-  .hero-main {
+  .weather-card {
+    padding-top: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .weather-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 2px 4px;
+    gap: 14px;
   }
 
-  .mascot-wrap {
-    flex-shrink: 0;
+  .temp-display {
+    display: flex;
+    align-items: flex-start;
+    line-height: 0.92;
   }
 
-  .temp-block {
+  .temp-num {
+    font-size: 3.45rem;
+    font-weight: 800;
+    color: var(--ink);
+    letter-spacing: -0.03em;
+  }
+
+  .temp-c {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--p6);
+    margin: 4px 0 0 2px;
+  }
+
+  .weather-meta {
     flex: 1;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     text-align: right;
+    gap: 3px;
   }
 
-  .temp-row {
-    display: flex;
-    align-items: flex-start;
-    line-height: 0.95;
+  .weather-label {
+    font-size: 1.22rem;
+    color: var(--p6);
+    line-height: 1.15;
   }
 
-  .temp-value {
-    font-size: 56px;
-    font-weight: 700;
-    color: var(--ink-primary);
-    letter-spacing: -1.5px;
+  .feels {
+    font-size: 0.83rem;
   }
 
-  .temp-unit {
-    font-family: 'Fredoka', sans-serif;
-    font-size: 20px;
-    font-weight: 600;
-    color: var(--accent-pink);
-    margin-top: 6px;
-  }
-
-  .weather-desc {
-    font-family: 'Fredoka', sans-serif;
-    font-size: 18px;
-    font-weight: 600;
-    color: var(--accent-pink-deep);
-    margin-top: 6px;
-  }
-
-  .feels-like {
-    font-size: 12.5px;
-    color: var(--ink-secondary);
-    margin-top: 2px;
-  }
-
-  .bmkg-sub {
-    margin-top: 4px;
-    font-size: 11px;
-    color: var(--ink-muted);
-  }
-
-  .stats-grid {
+  .journal-stats {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 8px;
   }
 
-  .stat-item {
-    background: var(--bg-soft);
-    border: 1px solid var(--border-pink);
-    border-radius: 15px;
-    padding: 9px 6px;
+  .j-stat {
+    border: 1.5px dashed var(--p3);
+    border-radius: 14px;
+    padding: 0.52rem 0.35rem;
+    text-align: center;
+    background: var(--p1);
+  }
+
+  .j-stat:nth-child(2) {
+    background: var(--tint-butter);
+    border-color: #dec068;
+  }
+
+  .j-stat:nth-child(3) {
+    background: var(--tint-mint);
+    border-color: var(--sage);
+  }
+
+  .j-stat b {
+    display: block;
+    font-size: 1.38rem;
+    line-height: 1.1;
+    color: var(--ink);
+  }
+
+  .j-stat small {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .source-foot {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 2px;
-    color: var(--accent-pink-deep);
+    gap: 5px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 600;
   }
 
-  .stat-item span {
-    font-size: 11px;
-    color: var(--ink-secondary);
-  }
-
-  .stat-item strong {
-    font-size: 13.5px;
-    color: var(--ink-primary);
-  }
-
-  .window-box {
-    background: var(--bg-soft);
-    border: 1.5px solid var(--border-pink);
-    border-radius: 20px;
-    padding: 14px;
+  .window-card {
     display: flex;
     flex-direction: column;
     gap: 10px;
   }
 
-  .window-header {
+  .window-head {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 8px;
   }
 
-  .link-btn {
-    font-size: 12.5px;
-    font-weight: 700;
-    color: var(--accent-pink-deep);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  .window-head h2 {
+    margin-bottom: 0;
   }
 
   .window-headline {
     margin: 0;
-    font-size: 17px;
+    font-size: 1.15rem;
     line-height: 1.25;
-    color: var(--ink-primary);
+    color: var(--ink);
   }
 
   .window-sub {
     margin: 0;
-    font-size: 13px;
-    line-height: 1.48;
-    color: var(--ink-secondary);
+    font-size: 0.86rem;
+    line-height: 1.45;
   }
 
-  .window-chips {
+  .ticket-row {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
     gap: 8px;
   }
 
-  .time-card {
-    border-radius: 14px;
-    padding: 10px 12px;
+  .ticket {
+    border-radius: 15px;
+    padding: 9px 12px;
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    background: #ffffff;
-    border: 1.5px solid var(--border-pink);
+    gap: 1px;
+    border: 1.5px dashed var(--p3);
+    background: var(--p1);
   }
 
-  .time-card.safe-tint {
-    border-color: var(--safe-border);
-    background: #f6fcf9;
+  .ticket.safe {
+    background: var(--tint-mint);
+    border-color: var(--sage);
   }
 
-  .time-card.info-tint {
-    border-color: var(--info-border);
-    background: #f5f9ff;
+  .ticket.info {
+    background: var(--tint-sky);
+    border-color: #7ca7d6;
   }
 
-  .time-tag {
-    font-size: 11px;
+  .ticket small {
+    font-size: 0.74rem;
     font-weight: 700;
-    color: var(--ink-secondary);
+    color: var(--muted);
   }
 
-  .time-card strong {
-    font-size: 16px;
-    color: var(--ink-primary);
+  .ticket strong {
+    font-size: 1.18rem;
+    color: var(--ink);
   }
 
-  .time-card small {
-    font-size: 11.5px;
-    color: var(--ink-secondary);
-  }
-
-  .scenario-switch {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 5px;
-    background: #ffffff;
-    padding: 4px;
-    border-radius: 14px;
-    border: 1px solid var(--border-pink);
-  }
-
-  .sc-tab {
-    padding: 7px 6px;
-    border-radius: 10px;
-    font-size: 11.5px;
-    font-weight: 600;
-    color: var(--ink-secondary);
-    transition: background-color 0.15s ease, color 0.15s ease;
-  }
-
-  .sc-tab.active {
-    background: var(--accent-pink);
-    color: #ffffff;
-  }
-
-  .scenario-body {
-    background: #ffffff;
-    border: 1px solid var(--border-pink);
-    border-radius: 14px;
-    padding: 10px 12px;
-  }
-
-  .scenario-body p {
-    margin: 0;
-    font-size: 12.8px;
-    line-height: 1.5;
-    color: var(--ink-primary);
+  .ticket span {
+    font-size: 0.78rem;
+    color: var(--muted);
   }
 </style>

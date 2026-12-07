@@ -7,7 +7,9 @@ const KEYS = {
   weatherCache: 'awanis_weather_cache_v1',
   realityReports: 'awanis_reality_reports_v1',
   realityLog: 'awanis_reality_log_v1',
-  checklist: 'awanis_checklist_v1'
+  checklist: 'awanis_checklist_v1',
+  installSnoozeUntil: 'awanis_install_snooze_until_v1',
+  appInstalled: 'awanis_app_installed_v1'
 };
 
 function readJson<T>(key: string, fallback: T): T {
@@ -111,4 +113,42 @@ export function loadDailyChecklist(): string[] {
 export function saveDailyChecklist(checkedIds: string[]): void {
   const today = new Date().toISOString().slice(0, 10);
   writeJson<ChecklistStore>(KEYS.checklist, { date: today, checkedIds });
+}
+
+export function isInstallPromptSnoozed(): boolean {
+  if (typeof window === 'undefined' || !window.localStorage) return false;
+  if (window.localStorage.getItem(KEYS.appInstalled) === '1') return true;
+  const raw = window.localStorage.getItem(KEYS.installSnoozeUntil);
+  if (!raw) return false;
+  const until = Number(raw);
+  return Number.isFinite(until) && Date.now() < until;
+}
+
+export function snoozeInstallPrompt(days = 3): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    const until = Date.now() + days * 24 * 60 * 60 * 1000;
+    window.localStorage.setItem(KEYS.installSnoozeUntil, String(until));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function clearInstallSnooze(): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.removeItem(KEYS.installSnoozeUntil);
+  } catch {
+    // Ignore
+  }
+}
+
+export function markAppInstalled(): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(KEYS.appInstalled, '1');
+    window.localStorage.removeItem(KEYS.installSnoozeUntil);
+  } catch {
+    // Ignore
+  }
 }

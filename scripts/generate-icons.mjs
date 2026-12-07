@@ -32,8 +32,8 @@ function encodePng(width, height, rgba) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 6; // RGBA
+  ihdr[8] = 8;
+  ihdr[9] = 6;
   ihdr[10] = 0;
   ihdr[11] = 0;
   ihdr[12] = 0;
@@ -41,7 +41,7 @@ function encodePng(width, height, rgba) {
   const stride = width * 4;
   const raw = Buffer.alloc((stride + 1) * height);
   for (let y = 0; y < height; y++) {
-    raw[y * (stride + 1)] = 0; // filter None
+    raw[y * (stride + 1)] = 0;
     rgba.copy(raw, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
   }
 
@@ -83,16 +83,22 @@ function fillCircle(buf, w, h, cx, cy, radius, color) {
   }
 }
 
-function fillEllipse(buf, w, h, cx, cy, rx, ry, color) {
-  const minX = Math.max(0, Math.floor(cx - rx - 2));
-  const maxX = Math.min(w - 1, Math.ceil(cx + rx + 2));
-  const minY = Math.max(0, Math.floor(cy - ry - 2));
-  const maxY = Math.min(h - 1, Math.ceil(cy + ry + 2));
+function fillEllipseRot(buf, w, h, cx, cy, rx, ry, deg, color) {
+  const rad = (deg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const bound = Math.max(rx, ry) + 3;
+  const minX = Math.max(0, Math.floor(cx - bound));
+  const maxX = Math.min(w - 1, Math.ceil(cx + bound));
+  const minY = Math.max(0, Math.floor(cy - bound));
+  const maxY = Math.min(h - 1, Math.ceil(cy + bound));
   for (let y = minY; y <= maxY; y++) {
     for (let x = minX; x <= maxX; x++) {
-      const nx = (x + 0.5 - cx) / rx;
-      const ny = (y + 0.5 - cy) / ry;
-      const d = Math.hypot(nx, ny);
+      const dx = x + 0.5 - cx;
+      const dy = y + 0.5 - cy;
+      const lx = dx * cos + dy * sin;
+      const ly = -dx * sin + dy * cos;
+      const d = Math.hypot(lx / rx, ly / ry);
       const scale = Math.min(rx, ry);
       const cov = Math.max(0, Math.min(1, (1 - d) * scale + 0.5));
       if (cov > 0) {
@@ -118,7 +124,7 @@ function fillRoundedRect(buf, w, h, x0, y0, rw, rh, rad, color) {
   }
 }
 
-function drawSmile(buf, w, h, cx, cy, r, thickness, color) {
+function drawSmileArc(buf, w, h, cx, cy, r, thickness, color) {
   const minX = Math.max(0, Math.floor(cx - r - thickness - 2));
   const maxX = Math.min(w - 1, Math.ceil(cx + r + thickness + 2));
   const minY = Math.max(0, Math.floor(cy - 2));
@@ -143,56 +149,48 @@ function renderAwanisIcon(size) {
   const buf = Buffer.alloc(size * size * 4);
   const s = size / 128;
 
-  // Background blush-pink rounded tile
-  fillRoundedRect(buf, size, size, 0, 0, size, size, 32 * s, [255, 232, 241, 255]);
-  // Soft inner glow circle
-  fillCircle(buf, size, size, 64 * s, 64 * s, 54 * s, [255, 245, 249, 170]);
-
-  // Cute pastel sun peeking top-right
-  fillCircle(buf, size, size, 94 * s, 35 * s, 14 * s, [255, 209, 102, 255]);
-
-  // Cocoa outline behind cloud body
-  const cocoa = [93, 58, 71, 255];
+  const ink = [71, 34, 51, 255]; // #472233
+  const earOuter = [253, 231, 239, 255]; // #fde7ef
+  const earInner = [245, 179, 203, 255]; // #f5b3cb
+  const cream = [255, 253, 249, 255]; // #fffdf9
+  const berry = [217, 107, 150, 255]; // #d96b96
   const stroke = 3.2 * s;
-  const puffs = [
-    [40 * s, 72 * s, 18 * s],
-    [62 * s, 56 * s, 25 * s],
-    [86 * s, 70 * s, 19 * s]
-  ];
-  for (const [cx, cy, r] of puffs) {
-    fillCircle(buf, size, size, cx, cy, r + stroke, cocoa);
-  }
-  fillRoundedRect(buf, size, size, 36 * s - stroke, 68 * s, 54 * s + stroke * 2, 22 * s + stroke, 11 * s, cocoa);
 
-  // White cloud fill
-  const white = [255, 255, 255, 255];
-  for (const [cx, cy, r] of puffs) {
-    fillCircle(buf, size, size, cx, cy, r, white);
-  }
-  fillRoundedRect(buf, size, size, 36 * s, 68 * s, 54 * s, 22 * s, 10 * s, white);
+  // Sakura background tile (#fbdbe7) + soft inner paper circle
+  fillRoundedRect(buf, size, size, 0, 0, size, size, 34 * s, [251, 219, 231, 255]);
+  fillCircle(buf, size, size, 64 * s, 64 * s, 54 * s, [252, 243, 246, 170]);
 
-  // Soft blush belly shadow
-  fillEllipse(buf, size, size, 64 * s, 84 * s, 24 * s, 4.2 * s, [252, 227, 236, 255]);
+  // Offset sticker shadow under cloud-bunny
+  fillEllipseRot(buf, size, size, 67 * s, 80 * s, 45 * s, 35 * s, 0, [242, 190, 210, 230]);
+
+  // Bunny ears (ink outline + fill + blush inner)
+  fillEllipseRot(buf, size, size, 44 * s, 36 * s, 11.5 * s + stroke, 22 * s + stroke, -13, ink);
+  fillEllipseRot(buf, size, size, 84 * s, 36 * s, 11.5 * s + stroke, 22 * s + stroke, 14, ink);
+  fillEllipseRot(buf, size, size, 44 * s, 36 * s, 11.5 * s, 22 * s, -13, earOuter);
+  fillEllipseRot(buf, size, size, 84 * s, 36 * s, 11.5 * s, 22 * s, 14, earOuter);
+  fillEllipseRot(buf, size, size, 44.6 * s, 39 * s, 5 * s, 13.5 * s, -13, earInner);
+  fillEllipseRot(buf, size, size, 83.4 * s, 39 * s, 5 * s, 13.5 * s, 14, earInner);
+
+  // Chubby mochi-cloud head/body
+  fillEllipseRot(buf, size, size, 64 * s, 77 * s, 45 * s + stroke, 35.5 * s + stroke, 0, ink);
+  fillEllipseRot(buf, size, size, 64 * s, 77 * s, 45 * s, 35.5 * s, 0, cream);
 
   // Rosy cheeks
-  const blush = [255, 166, 193, 235];
-  fillEllipse(buf, size, size, 47 * s, 73 * s, 5.5 * s, 3.2 * s, blush);
-  fillEllipse(buf, size, size, 81 * s, 73 * s, 5.5 * s, 3.2 * s, blush);
+  fillEllipseRot(buf, size, size, 35 * s, 82 * s, 7.8 * s, 4.6 * s, 0, [245, 179, 203, 235]);
+  fillEllipseRot(buf, size, size, 93 * s, 82 * s, 7.8 * s, 4.6 * s, 0, [245, 179, 203, 235]);
 
-  // Eyes + sparkle catchlight
-  fillCircle(buf, size, size, 53 * s, 65 * s, 3.4 * s, cocoa);
-  fillCircle(buf, size, size, 75 * s, 65 * s, 3.4 * s, cocoa);
-  fillCircle(buf, size, size, 54.2 * s, 63.7 * s, 1.15 * s, white);
-  fillCircle(buf, size, size, 76.2 * s, 63.7 * s, 1.15 * s, white);
+  // Glossy oval eyes + dual catchlights
+  fillEllipseRot(buf, size, size, 49 * s, 71 * s, 5.8 * s, 6.8 * s, 0, ink);
+  fillEllipseRot(buf, size, size, 79 * s, 71 * s, 5.8 * s, 6.8 * s, 0, ink);
+  fillCircle(buf, size, size, 51.2 * s, 68.2 * s, 2.3 * s, [255, 255, 255, 255]);
+  fillCircle(buf, size, size, 81.2 * s, 68.2 * s, 2.3 * s, [255, 255, 255, 255]);
+  fillCircle(buf, size, size, 47 * s, 74.4 * s, 1.1 * s, [255, 255, 255, 255]);
+  fillCircle(buf, size, size, 77 * s, 74.4 * s, 1.1 * s, [255, 255, 255, 255]);
 
-  // Smile
-  drawSmile(buf, size, size, 64 * s, 67 * s, 5.8 * s, 2.5 * s, cocoa);
-
-  // Tiny berry bow on top-right puff
-  const berry = [232, 99, 143, 255];
-  fillEllipse(buf, size, size, 76 * s, 40 * s, 4.5 * s, 3.2 * s, berry);
-  fillEllipse(buf, size, size, 84 * s, 44 * s, 4.5 * s, 3.2 * s, berry);
-  fillCircle(buf, size, size, 80 * s, 42 * s, 2.4 * s, [201, 70, 115, 255]);
+  // Tiny pink nose + bunny smile
+  fillCircle(buf, size, size, 64 * s, 77.5 * s, 2.6 * s, berry);
+  drawSmileArc(buf, size, size, 60.8 * s, 80.5 * s, 3.6 * s, 2.4 * s, ink);
+  drawSmileArc(buf, size, size, 67.2 * s, 80.5 * s, 3.6 * s, 2.4 * s, ink);
 
   return encodePng(size, size, buf);
 }

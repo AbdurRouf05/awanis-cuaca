@@ -13,8 +13,8 @@ export default defineConfig({
         short_name: 'Awanis',
         description:
           'Ramalan cuaca manis dan akurat untuk Lumajang, Pulau Jawa, dan Indonesia dengan rekomendasi waktu keluar dan rencana cadangan.',
-        theme_color: '#FFF7F9',
-        background_color: '#FFF7F9',
+        theme_color: '#fcf3f6',
+        background_color: '#fcf3f6',
         display: 'standalone',
         orientation: 'portrait',
         lang: 'id',

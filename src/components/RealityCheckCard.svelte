@@ -22,10 +22,10 @@
   let showForm = $state(false);
 
   const timingOptions: { value: RealityTiming; label: string; hint: string }[] = [
-    { value: 'match', label: 'Sesuai ramalan', hint: 'Langit cocok sama perkiraan' },
-    { value: 'cancelled', label: 'Batal / beda banget', hint: 'Ramalan hujan tapi cerah, atau sebaliknya' },
-    { value: 'earlier', label: 'Datang lebih cepat', hint: 'Hujan/cerah datang duluan' },
-    { value: 'delayed', label: 'Telat / belum turun', hint: 'Harusnya hujan tapi masih nahan' }
+    { value: 'match', label: 'Sesuai ramalan', hint: 'Cocok sama perkiraan' },
+    { value: 'cancelled', label: 'Batal / beda', hint: 'Hujan tapi cerah, atau sebaliknya' },
+    { value: 'earlier', label: 'Lebih cepat', hint: 'Datang duluan dari jamnya' },
+    { value: 'delayed', label: 'Telat turun', hint: 'Harusnya hujan tapi masih kering' }
   ];
 
   const conditionOptions: { value: RealityCondition; label: string }[] = [
@@ -35,10 +35,6 @@
     { value: 'rain', label: 'Hujan Deras' },
     { value: 'windy', label: 'Berangin' }
   ];
-
-  function handleTimingPick(t: RealityTiming) {
-    selectedTiming = t;
-  }
 
   function handleConditionPick(cond: RealityCondition) {
     const timing = selectedTiming ?? 'cancelled';
@@ -55,117 +51,134 @@
 
 <section class="card reality-card fade-in">
   <div class="reality-top">
-    <div class="mini-mascot">
-      <AwanisMascot mood="curious" size={62} animate={false} />
-    </div>
+    <AwanisMascot mood="curious" size={62} animate={false} />
     <div class="reality-intro">
-      <div class="reality-head-row">
-        <h2 class="section-title">Cek Kondisi Nyata</h2>
+      <div class="reality-head">
+        <h2>Langit di Luar Sekarang</h2>
         {#if calibrated.activeReport}
-          <button type="button" class="reset-btn" onclick={onResetReport}>
+          <button type="button" class="chip reset-chip" onclick={onResetReport}>
             Reset
           </button>
         {/if}
       </div>
-      <p class="reality-sub">
-        Ramalan bisa meleset. Beritahu Awanis kondisi langit sekarang biar jam keluar langsung dikalibrasi.
+      <p class="muted reality-sub">
+        Ramalan bisa meleset. Kalau beda sama langit aslinya, kabari Awanis biar jam keluar langsung disesuaikan.
       </p>
     </div>
   </div>
 
   {#if calibrated.activeReport && calibrated.summaryBanner}
-    <div class="calibrated-banner" class:bonus={calibrated.bonusWindowActive}>
-      <div class="banner-top">
-        <span class="pill {calibrated.bonusWindowActive ? 'pill-safe' : 'pill-pink'}">
-          <CuteIcons name="sparkle" size={13} />
-          {calibrated.bonusWindowActive ? 'Jendela Bonus Aktif' : 'Jadwal Dikalibrasi'}
+    <div class="soft-card cal-note" class:bonus={calibrated.bonusWindowActive}>
+      <div class="cal-head">
+        <span class="pill {calibrated.bonusWindowActive ? 'pill-safe' : 'pill'}">
+          {calibrated.bonusWindowActive ? 'Jendela Bonus Aktif' : 'Sudah Dikalibrasi'}
         </span>
-        <small>Laporan {formatClock(calibrated.activeReport.timestamp)}</small>
+        <span class="hand">{formatClock(calibrated.activeReport.timestamp)}</span>
       </div>
-      <p class="banner-text">{calibrated.summaryBanner}</p>
+      <p class="cal-text">{calibrated.summaryBanner}</p>
       {#if calibrated.shiftNote}
-        <p class="banner-note">{calibrated.shiftNote}</p>
+        <p class="tiny">{calibrated.shiftNote}</p>
       {/if}
     </div>
   {/if}
 
   {#if !showForm && !calibrated.activeReport}
-    <div class="quick-trigger">
-      <button type="button" class="chip-btn" onclick={() => { showForm = true; selectedTiming = 'match'; }}>
+    <div class="chips">
+      <button
+        type="button"
+        class="chip"
+        onclick={() => {
+          showForm = true;
+          selectedTiming = 'match';
+        }}
+      >
         <CuteIcons name="check" size={15} />
-        Sesuai Ramalan
+        Sesuai ramalan
       </button>
-      <button type="button" class="chip-btn" onclick={() => { showForm = true; selectedTiming = 'cancelled'; }}>
+      <button
+        type="button"
+        class="chip"
+        onclick={() => {
+          showForm = true;
+          selectedTiming = 'cancelled';
+        }}
+      >
         <CuteIcons name="alert" size={15} />
-        Meleset / Batal
+        Meleset / batal
       </button>
-      <button type="button" class="chip-btn" onclick={() => { showForm = true; selectedTiming = 'delayed'; }}>
+      <button
+        type="button"
+        class="chip"
+        onclick={() => {
+          showForm = true;
+          selectedTiming = 'delayed';
+        }}
+      >
         <CuteIcons name="arrow-shift" size={15} />
-        Cepat / Telat
+        Cepat / telat
       </button>
     </div>
+  {:else if calibrated.activeReport && !showForm}
+    <button type="button" class="btn soft" onclick={() => (showForm = true)}>
+      <CuteIcons name="refresh" size={16} />
+      Ubah Catatan Kondisi Nyata
+    </button>
   {:else}
     <div class="reality-form">
-      {#if calibrated.activeReport && !showForm}
-        <button type="button" class="update-report-btn" onclick={() => (showForm = true)}>
-          <CuteIcons name="refresh" size={14} />
-          Perbarui Kondisi Nyata Sekarang
-        </button>
-      {:else}
-        <div class="step-label">1. Menurutmu ramalannya gimana?</div>
-        <div class="timing-grid">
-          {#each timingOptions as opt}
-            <button
-              type="button"
-              class="timing-chip"
-              class:active={selectedTiming === opt.value}
-              onclick={() => handleTimingPick(opt.value)}
-            >
-              <strong>{opt.label}</strong>
-              <small>{opt.hint}</small>
-            </button>
-          {/each}
-        </div>
-
-        <div class="step-label">2. Kondisi sebenarnya di luar sekarang:</div>
-        <div class="cond-row">
-          {#each conditionOptions as cond}
-            <button
-              type="button"
-              class="chip-btn cond-chip"
-              onclick={() => handleConditionPick(cond.value)}
-            >
-              {cond.label}
-            </button>
-          {/each}
-        </div>
-
-        <div class="form-footer">
+      <div class="step-label">1. Menurutmu ramalannya gimana?</div>
+      <div class="timing-grid">
+        {#each timingOptions as opt}
           <button
             type="button"
-            class="cancel-link"
-            onclick={() => {
-              showForm = false;
-              selectedTiming = null;
-            }}
+            class="timing-opt"
+            class:sel={selectedTiming === opt.value}
+            onclick={() => (selectedTiming = opt.value)}
           >
-            Tutup
+            <strong>{opt.label}</strong>
+            <small>{opt.hint}</small>
           </button>
-        </div>
-      {/if}
+        {/each}
+      </div>
+
+      <div class="step-label">2. Kondisi sebenarnya di luar sekarang:</div>
+      <div class="chips">
+        {#each conditionOptions as cond}
+          <button
+            type="button"
+            class="chip"
+            onclick={() => handleConditionPick(cond.value)}
+          >
+            {cond.label}
+          </button>
+        {/each}
+      </div>
+
+      <div class="form-foot">
+        <button
+          type="button"
+          class="tiny cancel-btn"
+          onclick={() => {
+            showForm = false;
+            selectedTiming = null;
+          }}
+        >
+          Tutup
+        </button>
+      </div>
     </div>
   {/if}
 
   {#if todayLog.length > 0}
-    <div class="log-strip">
-      <span class="log-title">Catatan langit hari ini:</span>
-      <div class="log-items">
+    <div class="log-wrap">
+      <span class="tiny"><b>Catatan langit hari ini:</b></span>
+      <ul class="list hist">
         {#each todayLog.slice(0, 3) as item (item.id)}
-          <span class="log-pill">
-            {formatClock(item.timestamp)} - {timingLabel(item.timing)} ({conditionLabel(item.actualCondition)})
-          </span>
+          <li>
+            <small>{formatClock(item.timestamp)} · {item.locationName}</small>
+            <span>{timingLabel(item.timing)} ({conditionLabel(item.actualCondition)})</span>
+          </li>
         {/each}
-      </div>
+      </ul>
     </div>
   {/if}
 </section>
@@ -183,120 +196,66 @@
     gap: 10px;
   }
 
-  .mini-mascot {
-    background: var(--bg-soft);
-    border: 1px solid var(--border-pink);
-    border-radius: 18px;
-    padding: 4px;
-    flex-shrink: 0;
-  }
-
   .reality-intro {
     flex: 1;
+    min-width: 0;
   }
 
-  .reality-head-row {
+  .reality-head {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 8px;
   }
 
-  .reset-btn {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--accent-pink-deep);
-    background: var(--bg-soft);
-    border: 1px solid var(--border-pink);
-    border-radius: 999px;
-    padding: 4px 10px;
+  .reality-head h2 {
+    margin-bottom: 4px;
+  }
+
+  .reset-chip {
+    min-height: 28px;
+    padding: 2px 10px;
+    font-size: 0.76rem;
   }
 
   .reality-sub {
-    margin: 4px 0 0;
-    font-size: 12.5px;
-    line-height: 1.45;
-    color: var(--ink-secondary);
+    margin: 0;
+    font-size: 0.83rem;
+    line-height: 1.42;
   }
 
-  .quick-trigger {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+  .cal-note {
+    display: grid;
+    gap: 4px;
   }
 
-  .quick-trigger .chip-btn {
-    flex: 1 1 auto;
-    font-size: 12.5px;
-    padding: 9px 10px;
+  .cal-note.bonus {
+    background: var(--tint-mint);
+    border-color: var(--sage);
   }
 
-  .calibrated-banner {
-    background: var(--bg-soft);
-    border: 1.5px solid var(--border-strong);
-    border-radius: 18px;
-    padding: 12px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .calibrated-banner.bonus {
-    background: var(--safe-bg);
-    border-color: var(--safe-border);
-  }
-
-  .banner-top {
+  .cal-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
   }
 
-  .banner-top small {
-    font-size: 11.5px;
-    color: var(--ink-secondary);
-    font-weight: 600;
-  }
-
-  .banner-text {
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.48;
-    color: var(--ink-primary);
-    font-weight: 500;
-  }
-
-  .banner-note {
-    margin: 0;
-    font-size: 12px;
-    color: var(--ink-secondary);
+  .cal-text {
+    margin: 2px 0 0;
+    font-size: 0.85rem;
+    line-height: 1.45;
   }
 
   .reality-form {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     gap: 10px;
   }
 
-  .update-report-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 9px 12px;
-    border-radius: 14px;
-    border: 1.5px dashed var(--border-strong);
-    color: var(--accent-pink-deep);
-    font-size: 12.5px;
-    font-weight: 700;
-    background: #fffafb;
-  }
-
   .step-label {
-    font-size: 12.5px;
+    font-size: 0.83rem;
     font-weight: 700;
-    color: var(--ink-primary);
+    color: var(--ink);
   }
 
   .timing-grid {
@@ -305,88 +264,55 @@
     gap: 8px;
   }
 
-  .timing-chip {
+  .timing-opt {
     text-align: left;
-    padding: 10px 11px;
-    border-radius: 15px;
-    background: var(--bg-soft);
-    border: 1.5px solid var(--border-pink);
+    padding: 9px 11px;
+    border-radius: 14px;
+    background: var(--paper);
+    border: 1.5px solid var(--line);
     display: flex;
     flex-direction: column;
     gap: 2px;
-    transition: border-color 0.14s ease, background-color 0.14s ease;
   }
 
-  .timing-chip strong {
-    font-size: 12.8px;
-    color: var(--ink-primary);
+  .timing-opt strong {
+    font-size: 0.84rem;
   }
 
-  .timing-chip small {
-    font-size: 11px;
-    line-height: 1.3;
-    color: var(--ink-secondary);
+  .timing-opt small {
+    font-size: 0.72rem;
+    color: var(--muted);
+    line-height: 1.25;
   }
 
-  .timing-chip.active {
-    background: var(--accent-pink);
-    border-color: var(--accent-pink);
+  .timing-opt.sel {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
   }
 
-  .timing-chip.active strong,
-  .timing-chip.active small {
-    color: #ffffff;
+  .timing-opt.sel small {
+    color: var(--p2);
   }
 
-  .cond-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-  }
-
-  .cond-chip {
-    font-size: 12.5px;
-    padding: 8px 12px;
-  }
-
-  .form-footer {
+  .form-foot {
     display: flex;
     justify-content: flex-end;
   }
 
-  .cancel-link {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--ink-secondary);
+  .cancel-btn {
+    font-weight: 700;
     padding: 4px 8px;
   }
 
-  .log-strip {
-    border-top: 1px dashed var(--border-pink);
+  .log-wrap {
+    border-top: 1.5px dashed var(--p2);
     padding-top: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
   }
 
-  .log-title {
-    font-size: 11.5px;
-    font-weight: 700;
-    color: var(--ink-secondary);
-  }
-
-  .log-items {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .log-pill {
-    font-size: 11px;
-    background: var(--bg-soft);
-    color: var(--ink-primary);
-    border: 1px solid var(--border-pink);
-    border-radius: 999px;
-    padding: 4px 9px;
+  .log-wrap .list li {
+    min-height: auto;
+    padding: 4px 0;
+    font-size: 0.83rem;
   }
 </style>

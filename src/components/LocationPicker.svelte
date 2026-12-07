@@ -1,5 +1,6 @@
 <script lang="ts">
   import CuteIcons from './CuteIcons.svelte';
+  import InstallPromptSheet from './InstallPromptSheet.svelte';
   import {
     PRESET_LOCATIONS,
     findNearestPreset,
@@ -10,11 +11,26 @@
   interface Props {
     selectedLocation: LocationPreset;
     favorites: LocationPreset[];
+    canNativeInstall: boolean;
+    isStandalone: boolean;
     onSelect: (loc: LocationPreset) => void;
     onToggleFavorite: (loc: LocationPreset) => void;
+    onInstall: () => void;
+    onOpenGuide: () => void;
+    onCopyLink: () => void;
   }
 
-  let { selectedLocation, favorites, onSelect, onToggleFavorite }: Props = $props();
+  let {
+    selectedLocation,
+    favorites,
+    canNativeInstall,
+    isStandalone,
+    onSelect,
+    onToggleFavorite,
+    onInstall,
+    onOpenGuide,
+    onCopyLink
+  }: Props = $props();
 
   let searchQuery = $state('');
   let searchResults = $state<LocationPreset[]>([]);
@@ -67,7 +83,7 @@
         const nearest = findNearestPreset(lat, lon, 16);
         gpsLoading = false;
         if (nearest) {
-          gpsStatus = `Terdeteksi dekat ${nearest.name} (termasuk data resmi BMKG).`;
+          gpsStatus = `Terdeteksi dekat ${nearest.name} (terhubung data resmi BMKG).`;
           onSelect(nearest);
         } else {
           const customLoc: LocationPreset = {
@@ -92,16 +108,13 @@
 </script>
 
 <div class="loc-stack fade-in">
-  <section class="card search-card">
-    <h2 class="section-title">
-      <CuteIcons name="map-pin" size={18} />
-      Pilih Wilayah Indonesia
-    </h2>
-    <p class="loc-sub">
-      Preset Lumajang &amp; kota besar Jawa sudah terhubung ke kode resmi BMKG + Open-Meteo.
-    </p>
+  <header class="page-head">
+    <h1>Pilih Wilayah</h1>
+    <p class="hand">Lumajang, Pulau Jawa, dan seluruh Indonesia</p>
+  </header>
 
-    <div class="search-bar">
+  <section class="card search-card">
+    <div class="search">
       <CuteIcons name="search" size={18} />
       <input
         type="search"
@@ -111,29 +124,29 @@
       />
     </div>
 
-    <button type="button" class="primary-btn gps-btn" onclick={useGpsLocation} disabled={gpsLoading}>
+    <button type="button" class="btn" onclick={useGpsLocation} disabled={gpsLoading}>
       <CuteIcons name="gps" size={17} />
       {gpsLoading ? 'Mendeteksi Lokasi...' : 'Pakai Lokasi GPS Saya'}
     </button>
 
     {#if gpsStatus}
-      <div class="gps-note">{gpsStatus}</div>
+      <div class="soft-card gps-note">{gpsStatus}</div>
     {/if}
 
     {#if searchQuery.trim().length >= 2}
       <div class="search-results">
-        <div class="group-label">
-          {searching ? 'Mencari wilayah...' : `Hasil Pencarian (${searchResults.length})`}
+        <div class="tiny">
+          <b>{searching ? 'Mencari wilayah...' : `Hasil Pencarian (${searchResults.length})`}</b>
         </div>
         {#if !searching && searchResults.length === 0}
-          <p class="empty-msg">Tidak ketemu. Coba ketik nama kabupaten atau kota terdekat.</p>
+          <p class="muted tiny">Tidak ketemu. Coba ketik nama kabupaten atau kota terdekat.</p>
         {:else}
-          <div class="loc-list">
+          <ul class="list">
             {#each searchResults as loc (loc.id)}
-              <div class="loc-row" class:active={selectedLocation.id === loc.id}>
+              <li class="search-row" class:active={selectedLocation.id === loc.id}>
                 <button type="button" class="loc-choose" onclick={() => onSelect(loc)}>
                   <strong>{loc.name}</strong>
-                  <small>{loc.subtitle}{loc.adm4 ? ' - BMKG Ready' : ''}</small>
+                  <small class="muted">{loc.subtitle}{loc.adm4 ? ' · BMKG' : ''}</small>
                 </button>
                 <button
                   type="button"
@@ -144,28 +157,27 @@
                 >
                   <CuteIcons name="heart" size={17} filled={isFavorite(loc.id)} />
                 </button>
-              </div>
+              </li>
             {/each}
-          </div>
+          </ul>
         {/if}
       </div>
     {/if}
   </section>
 
   {#if favorites.length > 0}
-    <section class="card group-card">
-      <div class="group-label">Favorit Tersimpan</div>
+    <section class="card">
+      <h2>Favorit Tersimpan</h2>
       <div class="preset-grid">
         {#each favorites as fav (fav.id)}
-          <div class="preset-chip-wrap" class:active={selectedLocation.id === fav.id}>
+          <div class="preset-tile" class:active={selectedLocation.id === fav.id}>
             <button type="button" class="preset-btn" onclick={() => onSelect(fav)}>
               <strong>{fav.name}</strong>
               <small>{fav.subtitle}</small>
             </button>
             <button
               type="button"
-              class="mini-fav"
-              class:loved={true}
+              class="fav-btn loved"
               onclick={() => onToggleFavorite(fav)}
               aria-label="Hapus dari favorit"
             >
@@ -177,21 +189,21 @@
     </section>
   {/if}
 
-  <section class="card group-card">
+  <section class="card">
     <div class="group-head">
-      <span class="group-label">Lumajang &amp; Sekitarnya (10 Kecamatan)</span>
-      <span class="pill pill-pink">Prioritas Utama</span>
+      <h2>Lumajang (10 Kecamatan)</h2>
+      <span class="pill">Prioritas</span>
     </div>
     <div class="preset-grid">
       {#each lumajangPresets as loc (loc.id)}
-        <div class="preset-chip-wrap" class:active={selectedLocation.id === loc.id}>
+        <div class="preset-tile" class:active={selectedLocation.id === loc.id}>
           <button type="button" class="preset-btn" onclick={() => onSelect(loc)}>
             <strong>{loc.name}</strong>
             <small>{loc.subtitle}</small>
           </button>
           <button
             type="button"
-            class="mini-fav"
+            class="fav-btn"
             class:loved={isFavorite(loc.id)}
             onclick={() => onToggleFavorite(loc)}
             aria-label="Simpan favorit"
@@ -203,18 +215,18 @@
     </div>
   </section>
 
-  <section class="card group-card">
-    <div class="group-label">Pulau Jawa (10 Kota Utama)</div>
+  <section class="card">
+    <h2>Pulau Jawa (10 Kota)</h2>
     <div class="preset-grid">
       {#each jawaPresets as loc (loc.id)}
-        <div class="preset-chip-wrap" class:active={selectedLocation.id === loc.id}>
+        <div class="preset-tile" class:active={selectedLocation.id === loc.id}>
           <button type="button" class="preset-btn" onclick={() => onSelect(loc)}>
             <strong>{loc.name}</strong>
             <small>{loc.subtitle}</small>
           </button>
           <button
             type="button"
-            class="mini-fav"
+            class="fav-btn"
             class:loved={isFavorite(loc.id)}
             onclick={() => onToggleFavorite(loc)}
             aria-label="Simpan favorit"
@@ -226,18 +238,18 @@
     </div>
   </section>
 
-  <section class="card group-card">
-    <div class="group-label">Indonesia Lainnya</div>
+  <section class="card">
+    <h2>Indonesia Lainnya</h2>
     <div class="preset-grid">
       {#each indonesiaPresets as loc (loc.id)}
-        <div class="preset-chip-wrap" class:active={selectedLocation.id === loc.id}>
+        <div class="preset-tile" class:active={selectedLocation.id === loc.id}>
           <button type="button" class="preset-btn" onclick={() => onSelect(loc)}>
             <strong>{loc.name}</strong>
             <small>{loc.subtitle}</small>
           </button>
           <button
             type="button"
-            class="mini-fav"
+            class="fav-btn"
             class:loved={isFavorite(loc.id)}
             onclick={() => onToggleFavorite(loc)}
             aria-label="Simpan favorit"
@@ -248,6 +260,15 @@
       {/each}
     </div>
   </section>
+
+  <InstallPromptSheet
+    variant="card"
+    {canNativeInstall}
+    {isStandalone}
+    {onInstall}
+    {onOpenGuide}
+    {onCopyLink}
+  />
 </div>
 
 <style>
@@ -257,99 +278,27 @@
     gap: 14px;
   }
 
-  .search-card,
-  .group-card {
+  .search-card {
     display: flex;
     flex-direction: column;
     gap: 10px;
   }
 
-  .loc-sub {
-    margin: 0;
-    font-size: 12.5px;
-    color: var(--ink-secondary);
-    line-height: 1.45;
-  }
-
-  .search-bar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 13px;
-    border-radius: 16px;
-    background: var(--bg-soft);
-    border: 1.5px solid var(--border-pink);
-    color: var(--accent-pink-deep);
-  }
-
-  .search-bar input {
-    border: none;
-    background: transparent;
-    outline: none;
-    width: 100%;
-    font-size: 13.5px;
-    color: var(--ink-primary);
-  }
-
-  .gps-btn {
-    width: 100%;
-  }
-
   .gps-note {
-    font-size: 12px;
-    color: var(--accent-pink-deep);
-    background: var(--bg-soft);
-    padding: 8px 11px;
-    border-radius: 12px;
-  }
-
-  .group-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .group-label {
-    font-family: 'Fredoka', sans-serif;
-    font-size: 14.5px;
+    font-size: 0.82rem;
     font-weight: 600;
-    color: var(--ink-primary);
   }
 
   .search-results {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    display: grid;
+    gap: 6px;
     padding-top: 4px;
   }
 
-  .empty-msg {
-    margin: 0;
-    font-size: 12.5px;
-    color: var(--ink-secondary);
-  }
-
-  .loc-list {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .loc-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 9px 12px;
-    border-radius: 15px;
-    background: var(--bg-soft);
-    border: 1.5px solid var(--border-pink);
-  }
-
-  .loc-row.active {
-    border-color: var(--accent-pink);
-    background: #ffe8f0;
+  .search-row.active {
+    background: var(--p1);
+    padding-inline: 8px;
+    border-radius: 10px;
   }
 
   .loc-choose {
@@ -361,26 +310,34 @@
   }
 
   .loc-choose strong {
-    font-size: 13.5px;
+    font-size: 0.9rem;
   }
 
   .loc-choose small {
-    font-size: 11.5px;
-    color: var(--ink-secondary);
+    font-size: 0.74rem;
   }
 
-  .fav-btn,
-  .mini-fav {
-    color: var(--ink-muted);
+  .group-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .group-head h2 {
+    margin-bottom: 0.5rem;
+  }
+
+  .fav-btn {
+    color: var(--muted);
     padding: 4px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
   }
 
-  .fav-btn.loved,
-  .mini-fav.loved {
-    color: var(--accent-pink);
+  .fav-btn.loved {
+    color: var(--p6);
   }
 
   .preset-grid {
@@ -389,21 +346,21 @@
     gap: 8px;
   }
 
-  .preset-chip-wrap {
+  .preset-tile {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 4px;
     padding: 9px 10px;
-    border-radius: 15px;
-    background: var(--bg-soft);
-    border: 1.5px solid var(--border-pink);
+    border-radius: 14px;
+    background: var(--p1);
+    border: 1.5px solid var(--line);
   }
 
-  .preset-chip-wrap.active {
-    background: #ffe3ee;
-    border-color: var(--accent-pink);
-    box-shadow: var(--shadow-soft);
+  .preset-tile.active {
+    background: var(--paper);
+    border-color: var(--ink);
+    box-shadow: 2px 2px 0 var(--p3);
   }
 
   .preset-btn {
@@ -411,21 +368,20 @@
     text-align: left;
     display: flex;
     flex-direction: column;
-    line-height: 1.2;
+    line-height: 1.18;
     min-width: 0;
   }
 
   .preset-btn strong {
-    font-size: 13px;
-    color: var(--ink-primary);
+    font-size: 0.85rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   .preset-btn small {
-    font-size: 11px;
-    color: var(--ink-secondary);
+    font-size: 0.71rem;
+    color: var(--muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
