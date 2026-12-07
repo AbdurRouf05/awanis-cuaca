@@ -9,7 +9,8 @@ const KEYS = {
   realityLog: 'awanis_reality_log_v1',
   checklist: 'awanis_checklist_v1',
   installSnoozeUntil: 'awanis_install_snooze_until_v1',
-  appInstalled: 'awanis_app_installed_v1'
+  appInstalled: 'awanis_app_installed_v1',
+  gpsPrompted: 'awanis_gps_prompted_v1'
 };
 
 function readJson<T>(key: string, fallback: T): T {
@@ -150,5 +151,32 @@ export function markAppInstalled(): void {
     window.localStorage.removeItem(KEYS.installSnoozeUntil);
   } catch {
     // Ignore
+  }
+}
+
+export function hasSavedLocation(): boolean {
+  if (typeof window === 'undefined' || !window.localStorage) return false;
+  try {
+    return window.localStorage.getItem(KEYS.selectedLocation) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function hasPromptedInitialGps(): boolean {
+  if (typeof window === 'undefined' || !window.localStorage) return false;
+  try {
+    return window.localStorage.getItem(KEYS.gpsPrompted) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function markInitialGpsPrompted(): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(KEYS.gpsPrompted, '1');
+  } catch {
+    // Ignore storage errors
   }
 }

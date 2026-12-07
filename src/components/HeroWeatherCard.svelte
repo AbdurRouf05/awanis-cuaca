@@ -9,8 +9,10 @@
     bundle: WeatherBundle;
     quickWindow: QuickWindowAdvice;
     loading?: boolean;
+    gpsDetecting?: boolean;
     isStandalone?: boolean;
     onRefresh: () => void;
+    onUseGps: () => void;
     onOpenInstall: () => void;
     onOpenLocations: () => void;
     onOpenPlanner: () => void;
@@ -20,8 +22,10 @@
     bundle,
     quickWindow,
     loading = false,
+    gpsDetecting = false,
     isStandalone = false,
     onRefresh,
+    onUseGps,
     onOpenInstall,
     onOpenLocations,
     onOpenPlanner
@@ -72,7 +76,18 @@
     </button>
     <p class="hero-sub">
       <CuteIcons name="map-pin" size={14} />
-      {bundle.location.subtitle}
+      <span>{gpsDetecting ? 'Mencari lokasi GPS kamu...' : bundle.location.subtitle}</span>
+      {#if !gpsDetecting}
+        <button
+          type="button"
+          class="gps-inline-btn"
+          onclick={onUseGps}
+          title="Sesuaikan dengan lokasi GPS sekarang"
+        >
+          <CuteIcons name="gps" size={12} />
+          GPS
+        </button>
+      {/if}
     </p>
   </div>
 
@@ -280,7 +295,21 @@
     color: var(--muted);
     display: flex;
     align-items: center;
-    gap: 4px;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .gps-inline-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    color: var(--p6);
+    font-size: 0.72rem;
+    font-weight: 700;
   }
 
   .hero-actions {

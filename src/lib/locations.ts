@@ -316,3 +316,61 @@ export async function searchIndonesianLocations(
     return localMatches;
   }
 }
+
+interface BigDataCloudReverseResult {
+  locality?: string;
+  city?: string;
+  principalSubdivision?: string;
+}
+
+export async function resolveGpsToLocation(
+  lat: number,
+  lon: number
+): Promise<LocationPreset> {
+  const rLat = Number(lat.toFixed(4));
+  const rLon = Number(lon.toFixed(4));
+
+  const exactPreset = findNearestPreset(rLat, rLon, 7);
+  if (exactPreset) {
+    return exactPreset;
+  }
+
+  const nearbyBmkg = findNearestPreset(rLat, rLon, 16);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3500);
+
+  try {
+    const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${rLat}&longitude=${rLon}&localityLanguage=id`;
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) throw new Error('Reverse geo failed');
+    const data = (await res.json()) as BigDataCloudReverseResult;
+    const name = data.locality || data.city || nearbyBmkg?.name || 'Lokasi GPS Kamu';
+    const subParts = [
+      data.city && data.city !== name ? data.city : '',
+      data.principalSubdivision ?? ''
+    ].filter(Boolean);
+    const subtitle = subParts.join(', ') || 'Titik GPS Saat Ini';
+
+    return {
+      id: `gps-${rLat}-${rLon}`,
+      name,
+      subtitle,
+      region: nearbyBmkg?.region ?? 'custom',
+      lat: rLat,
+      lon: rLon,
+      adm4: nearbyBmkg?.adm4
+    };
+  } catch {
+    return {
+      id: `gps-${rLat}-${rLon}`,
+      name: nearbyBmkg ? `Sekitar ${nearbyBmkg.name}` : 'Lokasi GPS Kamu',
+      subtitle: `${rLat}, ${rLon}`,
+      region: nearbyBmkg?.region ?? 'custom',
+      lat: rLat,
+      lon: rLon,
+      adm4: nearbyBmkg?.adm4
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}

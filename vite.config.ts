@@ -89,6 +89,21 @@ export default defineConfig({
             }
           },
           {
+            urlPattern: /^https:\/\/api\.bigdatacloud\.net\/.*/i,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'reverse-geo',
+              networkTimeoutSeconds: 3,
+              expiration: {
+                maxEntries: 20,
+                maxAgeSeconds: 60 * 60 * 24 * 7
+              },
+              cacheableResponse: {
+                statuses: [0, 200]
+              }
+            }
+          },
+          {
             urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,
             handler: 'CacheFirst',
             options: {

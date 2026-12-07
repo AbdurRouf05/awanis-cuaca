@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeOutfitAndActivities, computePlanAdvice, computeQuickWindow } from '../advisor';
-import { findNearestPreset, getDefaultLocation } from '../locations';
+import { findNearestPreset, getDefaultLocation, resolveGpsToLocation } from '../locations';
 import { applyRealityCalibration, createRealityReport } from '../realityCheck';
 import type { HourlyPoint, WeatherBundle } from '../types';
 
@@ -78,6 +78,12 @@ describe('locations', () => {
   it('finds Lumajang Kota for nearby GPS coordinates', () => {
     const nearest = findNearestPreset(-8.133, 113.22, 18);
     expect(nearest?.id).toBe('lumajang-kota');
+  });
+
+  it('resolves GPS coordinates inside Lumajang directly to lumajang-kota with adm4', async () => {
+    const resolved = await resolveGpsToLocation(-8.131, 113.213);
+    expect(resolved.id).toBe('lumajang-kota');
+    expect(resolved.adm4).toBe('35.08.10.1003');
   });
 });
 

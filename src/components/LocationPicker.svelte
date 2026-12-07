@@ -3,7 +3,7 @@
   import InstallPromptSheet from './InstallPromptSheet.svelte';
   import {
     PRESET_LOCATIONS,
-    findNearestPreset,
+    resolveGpsToLocation,
     searchIndonesianLocations
   } from '../lib/locations';
   import type { LocationPreset } from '../lib/types';
@@ -77,26 +77,13 @@
     gpsLoading = true;
     gpsStatus = 'Mencari titik lokasimu...';
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const lat = Number(pos.coords.latitude.toFixed(4));
-        const lon = Number(pos.coords.longitude.toFixed(4));
-        const nearest = findNearestPreset(lat, lon, 16);
+      async (pos) => {
+        const loc = await resolveGpsToLocation(pos.coords.latitude, pos.coords.longitude);
         gpsLoading = false;
-        if (nearest) {
-          gpsStatus = `Terdeteksi dekat ${nearest.name} (terhubung data resmi BMKG).`;
-          onSelect(nearest);
-        } else {
-          const customLoc: LocationPreset = {
-            id: `gps-${lat}-${lon}`,
-            name: 'Lokasi GPS Saat Ini',
-            subtitle: `${lat}, ${lon}`,
-            region: 'custom',
-            lat,
-            lon
-          };
-          gpsStatus = 'Lokasi GPS berhasil dikunci.';
-          onSelect(customLoc);
-        }
+        gpsStatus = loc.adm4
+          ? `Terdeteksi di ${loc.name} (terhubung data resmi BMKG).`
+          : `Lokasi GPS dikunci: ${loc.name}.`;
+        onSelect(loc);
       },
       () => {
         gpsLoading = false;

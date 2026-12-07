@@ -11,9 +11,12 @@
   import RealityCheckCard from './components/RealityCheckCard.svelte';
   import SakuraDeco from './components/SakuraDeco.svelte';
   import { computeQuickWindow } from './lib/advisor';
+  import { resolveGpsToLocation } from './lib/locations';
   import { applyRealityCalibration, createRealityReport } from './lib/realityCheck';
   import {
     clearRealityReport,
+    hasPromptedInitialGps,
+    hasSavedLocation,
     isInstallPromptSnoozed,
     loadActiveRealityReport,
     loadDailyChecklist,
@@ -21,6 +24,7 @@
     loadRealityLog,
     loadSelectedLocation,
     markAppInstalled,
+    markInitialGpsPrompted,
     saveDailyChecklist,
     saveFavoriteLocations,
     saveRealityReport,
@@ -55,6 +59,7 @@
   let checkedIds = $state<string[]>(loadDailyChecklist());
 
   let loading = $state(true);
+  let gpsDetecting = $state(false);
   let errorMsg = $state<string | null>(null);
   let isOnline = $state(typeof navigator !== 'undefined' ? navigator.onLine : true);
   let installPromptEvent = $state<BeforeInstallPromptEvent | null>(null);
@@ -193,16 +198,72 @@
     }
   });
 
+  async function detectGpsLocation(isAutoFirstOpen = false): Promise<void> {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      if (!isAutoFirstOpen) {
+        showToast('Perangkat tidak mendukung GPS browser.');
+      }
+      return;
+    }
+
+    gpsDetecting = true;
+    try {
+      const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: false,
+          timeout: 7500,
+          maximumAge: 300000
+        });
+      });
+
+      if (isAutoFirstOpen) markInitialGpsPrompted();
+      const loc = await resolveGpsToLocation(pos.coords.latitude, pos.coords.longitude);
+      selectedLocation = loc;
+      saveSelectedLocation(loc);
+      activeReport = loadActiveRealityReport(loc.id);
+      await loadWeather(loc, false);
+      showToast(`Lokasi sesuai GPS: ${loc.name}`);
+    } catch {
+      if (isAutoFirstOpen) {
+        markInitialGpsPrompted();
+      } else {
+        showToast('Izin lokasi belum aktif atau sinyal GPS belum tersedia.');
+      }
+    } finally {
+      gpsDetecting = false;
+    }
+  }
+
   onMount(() => {
     isStandalone = detectStandalone();
     loadWeather(selectedLocation, false);
 
-    // Automatically offer app installation on first visit (if not installed & not snoozed)
-    const autoOfferTimer = setTimeout(() => {
-      if (!isStandalone && !isInstallPromptSnoozed()) {
-        installSheetOpen = true;
-      }
-    }, 950);
+    const shouldAutoGps =
+      !hasSavedLocation() &&
+      !hasPromptedInitialGps() &&
+      typeof navigator !== 'undefined' &&
+      !!navigator.geolocation;
+
+    let autoOfferTimer: ReturnType<typeof setTimeout> | null = null;
+    let postGpsTimer: ReturnType<typeof setTimeout> | null = null;
+
+    if (shouldAutoGps) {
+      autoOfferTimer = setTimeout(async () => {
+        await detectGpsLocation(true);
+        postGpsTimer = setTimeout(() => {
+          if (!isStandalone && !isInstallPromptSnoozed()) {
+            installSheetOpen = true;
+          }
+        }, 650);
+      }, 480);
+    } else {
+      // Automatically offer app installation on first visit (if not installed & not snoozed)
+      autoOfferTimer = setTimeout(() => {
+        if (!isStandalone && !isInstallPromptSnoozed()) {
+          installSheetOpen = true;
+        }
+      }, 950);
+    }
 
     const onOnline = () => {
       isOnline = true;
@@ -214,7 +275,7 @@
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
       installPromptEvent = e as BeforeInstallPromptEvent;
-      if (!isStandalone && !isInstallPromptSnoozed()) {
+      if (!gpsDetecting && !isStandalone && !isInstallPromptSnoozed()) {
         installSheetOpen = true;
       }
     };
@@ -232,7 +293,8 @@
     window.addEventListener('appinstalled', onInstalled);
 
     return () => {
-      clearTimeout(autoOfferTimer);
+      if (autoOfferTimer) clearTimeout(autoOfferTimer);
+      if (postGpsTimer) clearTimeout(postGpsTimer);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
@@ -274,8 +336,10 @@
         bundle={calibrated.bundle}
         {quickWindow}
         {loading}
+        {gpsDetecting}
         {isStandalone}
         onRefresh={() => loadWeather(selectedLocation, true)}
+        onUseGps={() => detectGpsLocation(false)}
         onOpenInstall={() => (installSheetOpen = true)}
         onOpenLocations={() => (activeTab = 'wilayah')}
         onOpenPlanner={() => (activeTab = 'rencana')}
