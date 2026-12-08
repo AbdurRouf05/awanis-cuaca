@@ -305,135 +305,161 @@
 
 <SakuraDeco kind="petals" />
 
-<main class="app-shell">
-  {#if !isOnline}
-    <div class="offline-strip">
-      <CuteIcons name="offline" size={14} />
-      <span>Mode offline · menampilkan catatan cuaca terakhir yang tersimpan</span>
-    </div>
-  {/if}
-
-  {#if loading && !calibrated}
-    <section class="card loading-card">
-      <AwanisMascot mood="partly-cloudy" size={108} />
-      <p class="hand">Awanis lagi melihat langit {selectedLocation.name}...</p>
-      <div class="skeleton-box" style="width: 100%; height: 84px;"></div>
-      <div class="skeleton-box" style="width: 100%; height: 104px;"></div>
-    </section>
-  {:else if errorMsg && !calibrated}
-    <section class="card error-card">
-      <AwanisMascot mood="curious" size={104} />
-      <h2>Ups, koneksi lagi malu-malu</h2>
-      <p class="muted">{errorMsg}</p>
-      <button type="button" class="btn" onclick={() => loadWeather(selectedLocation, true)}>
-        <CuteIcons name="refresh" size={17} />
-        Coba Muat Ulang
-      </button>
-    </section>
-  {:else if calibrated && quickWindow}
-    {#if activeTab === 'beranda'}
-      <HeroWeatherCard
-        bundle={calibrated.bundle}
-        {quickWindow}
-        {loading}
-        {gpsDetecting}
-        {isStandalone}
-        onRefresh={() => loadWeather(selectedLocation, true)}
-        onUseGps={() => detectGpsLocation(false)}
-        onOpenInstall={() => (installSheetOpen = true)}
-        onOpenLocations={() => (activeTab = 'wilayah')}
-        onOpenPlanner={() => (activeTab = 'rencana')}
-      />
-
-      <RealityCheckCard
-        {calibrated}
-        {todayLog}
-        onSubmitReport={handleSubmitReality}
-        onResetReport={handleResetReality}
-      />
-
-      <HourlyStrip hourly={calibrated.bundle.hourly} daily={calibrated.bundle.daily} />
-
-      <InstallPromptSheet
-        variant="card"
-        canNativeInstall={!!installPromptEvent}
-        {isStandalone}
-        onInstall={handleInstallApp}
-        onOpenGuide={() => (installSheetOpen = true)}
-        onCopyLink={handleCopyLink}
-      />
-
-      <SakuraDeco kind="divider" />
-    {:else if activeTab === 'rencana'}
-      <PlanCalculator
-        hourly={calibrated.bundle.hourly}
-        locationName={calibrated.bundle.location.name}
-      />
-    {:else if activeTab === 'gaya'}
-      <OutfitActivityTab
-        current={calibrated.bundle.current}
-        hourly={calibrated.bundle.hourly}
-        daily={calibrated.bundle.daily}
-        {checkedIds}
-        onToggleChecklist={handleToggleChecklist}
-      />
-    {:else if activeTab === 'wilayah'}
-      <LocationPicker
-        {selectedLocation}
-        {favorites}
-        canNativeInstall={!!installPromptEvent}
-        {isStandalone}
-        onSelect={handleSelectLocation}
-        onToggleFavorite={handleToggleFavorite}
-        onInstall={handleInstallApp}
-        onOpenGuide={() => (installSheetOpen = true)}
-        onCopyLink={handleCopyLink}
-      />
+<div class="app-frame">
+  <main class="app-shell">
+    {#if !isOnline}
+      <div class="offline-strip">
+        <CuteIcons name="offline" size={14} />
+        <span>Mode offline · menampilkan catatan cuaca terakhir yang tersimpan</span>
+      </div>
     {/if}
-  {/if}
-</main>
 
-<nav class="bottom-nav" aria-label="Navigasi utama">
-  <button
-    type="button"
-    class="nav-item"
-    class:active={activeTab === 'beranda'}
-    onclick={() => (activeTab = 'beranda')}
-  >
-    <span class="nav-icon-pill"><CuteIcons name="home" size={20} /></span>
-    <span>Hari Ini</span>
-  </button>
+    {#if loading && !calibrated}
+      <section class="card loading-card">
+        <AwanisMascot mood="partly-cloudy" size={108} />
+        <p class="hand">Awanis lagi melihat langit {selectedLocation.name}...</p>
+        <div class="skeleton-box" style="width: 100%; height: 84px;"></div>
+        <div class="skeleton-box" style="width: 100%; height: 104px;"></div>
+      </section>
+    {:else if errorMsg && !calibrated}
+      <section class="card error-card">
+        <AwanisMascot mood="curious" size={104} />
+        <h2>Ups, koneksi lagi malu-malu</h2>
+        <p class="muted">{errorMsg}</p>
+        <button type="button" class="btn" onclick={() => loadWeather(selectedLocation, true)}>
+          <CuteIcons name="refresh" size={17} />
+          Coba Muat Ulang
+        </button>
+      </section>
+    {:else if calibrated && quickWindow}
+      {#if activeTab === 'beranda'}
+        <div class="home-grid">
+          <div class="home-col">
+            <HeroWeatherCard
+              bundle={calibrated.bundle}
+              {quickWindow}
+              {loading}
+              {gpsDetecting}
+              {isStandalone}
+              onRefresh={() => loadWeather(selectedLocation, true)}
+              onUseGps={() => detectGpsLocation(false)}
+              onOpenInstall={() => (installSheetOpen = true)}
+              onOpenLocations={() => (activeTab = 'wilayah')}
+              onOpenPlanner={() => (activeTab = 'rencana')}
+            />
 
-  <button
-    type="button"
-    class="nav-item"
-    class:active={activeTab === 'rencana'}
-    onclick={() => (activeTab = 'rencana')}
-  >
-    <span class="nav-icon-pill"><CuteIcons name="calendar" size={20} /></span>
-    <span>Jam Pergi</span>
-  </button>
+            <HourlyStrip hourly={calibrated.bundle.hourly} daily={calibrated.bundle.daily} />
+          </div>
 
-  <button
-    type="button"
-    class="nav-item"
-    class:active={activeTab === 'gaya'}
-    onclick={() => (activeTab = 'gaya')}
-  >
-    <span class="nav-icon-pill"><CuteIcons name="bag" size={20} /></span>
-    <span>Bawaan</span>
-  </button>
+          <div class="home-col">
+            <RealityCheckCard
+              {calibrated}
+              {todayLog}
+              onSubmitReport={handleSubmitReality}
+              onResetReport={handleResetReality}
+            />
 
-  <button
-    type="button"
-    class="nav-item"
-    class:active={activeTab === 'wilayah'}
-    onclick={() => (activeTab = 'wilayah')}
-  >
-    <span class="nav-icon-pill"><CuteIcons name="map-pin" size={20} /></span>
-    <span>Wilayah</span>
-  </button>
-</nav>
+            <InstallPromptSheet
+              variant="card"
+              canNativeInstall={!!installPromptEvent}
+              {isStandalone}
+              onInstall={handleInstallApp}
+              onOpenGuide={() => (installSheetOpen = true)}
+              onCopyLink={handleCopyLink}
+            />
+          </div>
+        </div>
+
+        <SakuraDeco kind="divider" />
+      {:else if activeTab === 'rencana'}
+        <PlanCalculator
+          hourly={calibrated.bundle.hourly}
+          locationName={calibrated.bundle.location.name}
+        />
+      {:else if activeTab === 'gaya'}
+        <OutfitActivityTab
+          current={calibrated.bundle.current}
+          hourly={calibrated.bundle.hourly}
+          daily={calibrated.bundle.daily}
+          {checkedIds}
+          onToggleChecklist={handleToggleChecklist}
+        />
+      {:else if activeTab === 'wilayah'}
+        <LocationPicker
+          {selectedLocation}
+          {favorites}
+          canNativeInstall={!!installPromptEvent}
+          {isStandalone}
+          onSelect={handleSelectLocation}
+          onToggleFavorite={handleToggleFavorite}
+          onInstall={handleInstallApp}
+          onOpenGuide={() => (installSheetOpen = true)}
+          onCopyLink={handleCopyLink}
+        />
+      {/if}
+    {/if}
+  </main>
+
+  <nav class="bottom-nav" aria-label="Navigasi utama">
+    <div class="nav-brand">
+      <span class="nb-mascot"><AwanisMascot mood="sunny" size={50} animate={false} /></span>
+      <b>Awanis</b>
+    </div>
+
+    <button
+      type="button"
+      class="nav-item"
+      class:active={activeTab === 'beranda'}
+      onclick={() => (activeTab = 'beranda')}
+    >
+      <span class="nav-icon-pill"><CuteIcons name="home" size={20} /></span>
+      <span>Hari Ini</span>
+    </button>
+
+    <button
+      type="button"
+      class="nav-item"
+      class:active={activeTab === 'rencana'}
+      onclick={() => (activeTab = 'rencana')}
+    >
+      <span class="nav-icon-pill"><CuteIcons name="calendar" size={20} /></span>
+      <span>Jam Pergi</span>
+    </button>
+
+    <button
+      type="button"
+      class="nav-item"
+      class:active={activeTab === 'gaya'}
+      onclick={() => (activeTab = 'gaya')}
+    >
+      <span class="nav-icon-pill"><CuteIcons name="bag" size={20} /></span>
+      <span>Bawaan</span>
+    </button>
+
+    <button
+      type="button"
+      class="nav-item"
+      class:active={activeTab === 'wilayah'}
+      onclick={() => (activeTab = 'wilayah')}
+    >
+      <span class="nav-icon-pill"><CuteIcons name="map-pin" size={20} /></span>
+      <span>Wilayah</span>
+    </button>
+
+    {#if !isStandalone}
+      <div class="nav-foot">
+        <button
+          type="button"
+          class="nav-item"
+          onclick={() => (installSheetOpen = true)}
+        >
+          <span class="nav-icon-pill"><CuteIcons name="phone" size={20} /></span>
+          <span>Pasang Aplikasi</span>
+        </button>
+      </div>
+    {/if}
+  </nav>
+</div>
 
 <InstallPromptSheet
   variant="sheet"

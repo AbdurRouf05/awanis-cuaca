@@ -54,14 +54,18 @@
     />
   {/if}
 
-  <!-- Tiny sakura sprig behind right ear -->
+  <!-- Cute 5-petal sakura blossom behind right ear (matches Sakuradaily mascot) -->
   {#if !isWet}
-    <g transform="translate(89, 52) rotate(26)">
-      <path d="M0 0C1.5-14 -1-28 0.5-40" stroke="var(--sage, #7fa98b)" stroke-width="1.8" stroke-linecap="round" />
-      <circle cx="-1" cy="-24" r="2.6" fill="var(--p4, #e796b5)" />
-      <circle cx="2" cy="-29" r="2.4" fill="var(--p3, #f2bed2)" />
-      <circle cx="-1" cy="-34" r="2.2" fill="var(--p4, #e796b5)" />
-      <circle cx="0.6" cy="-39" r="2" fill="var(--p3, #f2bed2)" />
+    <g transform="translate(92, 44) rotate(16)">
+      <path d="M3 4Q9 -3 6 -11Q0 -4 3 4Z" fill="var(--sage-l, #b2d3b7)" stroke="var(--sage, #7ea884)" stroke-width="0.8" transform="rotate(38)" />
+      <g fill="var(--p4, #eb93b4)" stroke="var(--p5, #dd6b96)" stroke-width="0.9" stroke-linejoin="round">
+        <path d="M0 0C-5.4 -3.4 -5.4 -8.8 -1.6 -10L0 -8L1.6 -10C5.4 -8.8 5.4 -3.4 0 0Z" />
+        <path d="M0 0C-5.4 -3.4 -5.4 -8.8 -1.6 -10L0 -8L1.6 -10C5.4 -8.8 5.4 -3.4 0 0Z" transform="rotate(72)" />
+        <path d="M0 0C-5.4 -3.4 -5.4 -8.8 -1.6 -10L0 -8L1.6 -10C5.4 -8.8 5.4 -3.4 0 0Z" transform="rotate(144)" />
+        <path d="M0 0C-5.4 -3.4 -5.4 -8.8 -1.6 -10L0 -8L1.6 -10C5.4 -8.8 5.4 -3.4 0 0Z" transform="rotate(216)" />
+        <path d="M0 0C-5.4 -3.4 -5.4 -8.8 -1.6 -10L0 -8L1.6 -10C5.4 -8.8 5.4 -3.4 0 0Z" transform="rotate(288)" />
+      </g>
+      <circle r="2.4" fill="var(--butter, #fdeca6)" />
     </g>
   {/if}
 
@@ -78,16 +82,16 @@
     <circle cx="64" cy="5.5" r="2.5" fill="var(--p6, #b84774)" stroke="var(--ink, #472233)" stroke-width="1.5" />
   {/if}
 
-  <!-- Chubby cloud-bunny ears + mochi body -->
-  <g stroke="var(--ink, #472233)" stroke-width="2.5" stroke-linejoin="round">
-    <ellipse cx="44" cy="33" rx="11.5" ry="22" transform="rotate(-13 44 33)" fill="var(--fur2, #f9d5e3)" />
-    <ellipse cx="84" cy="33" rx="11.5" ry="22" transform="rotate(14 84 33)" fill="var(--fur2, #f9d5e3)" />
+  <!-- Chubby strawberry-milk bunny ears + mochi body -->
+  <g stroke="var(--ink, #4a2538)" stroke-width="2.5" stroke-linejoin="round">
+    <ellipse cx="44" cy="33" rx="11.5" ry="22" transform="rotate(-13 44 33)" fill="var(--fur2, #fad0df)" />
+    <ellipse cx="84" cy="33" rx="11.5" ry="22" transform="rotate(14 84 33)" fill="var(--fur2, #fad0df)" />
     <path
       d="M64 38C91 38 111 55 111 81C111 103 92 113 64 113C36 113 17 103 17 81C17 55 37 38 64 38Z"
-      fill="var(--paper, #fffdf9)"
+      fill="var(--fur, #ffe4ed)"
     />
-    <ellipse cx="48" cy="110.5" rx="8.5" ry="5.5" fill="var(--paper, #fffdf9)" />
-    <ellipse cx="80" cy="110.5" rx="8.5" ry="5.5" fill="var(--paper, #fffdf9)" />
+    <ellipse cx="48" cy="110.5" rx="8.5" ry="5.5" fill="var(--fur, #ffe4ed)" />
+    <ellipse cx="80" cy="110.5" rx="8.5" ry="5.5" fill="var(--fur, #ffe4ed)" />
   </g>
 
   <!-- Inner ear pink -->
