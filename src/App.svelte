@@ -22,6 +22,8 @@
     loadDailyChecklist,
     loadDisplayName,
     loadFavoriteLocations,
+    loadLastNotifyAt,
+    loadNotifyEnabled,
     loadRealityLog,
     loadSelectedLocation,
     markAppInstalled,
@@ -29,6 +31,8 @@
     saveDailyChecklist,
     saveDisplayName,
     saveFavoriteLocations,
+    saveLastNotifyAt,
+    saveNotifyEnabled,
     saveRealityReport,
     saveSelectedLocation,
     snoozeInstallPrompt
@@ -53,6 +57,7 @@
   let activeTab = $state<TabId>('beranda');
   let selectedLocation = $state<LocationPreset>(initialLocation);
   let displayName = $state<string>(loadDisplayName());
+  let notifyEnabled = $state<boolean>(loadNotifyEnabled());
   let favorites = $state<LocationPreset[]>(loadFavoriteLocations());
   let rawBundle = $state<WeatherBundle | null>(null);
   let activeReport = $state<RealityReport | null>(
@@ -111,6 +116,94 @@
       loading = false;
     }
   }
+
+  async function sendWeatherNotification(title: string, body: string, tag = 'awanis-weather') {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return false;
+    const opts = { body, icon: '/icon-192.png', badge: '/icon-192.png', tag };
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg && reg.showNotification) {
+          await reg.showNotification(title, opts);
+          return true;
+        }
+      }
+    } catch {
+      // fallback to window Notification
+    }
+    try {
+      new Notification(title, opts);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function handleToggleNotify(next: boolean) {
+    if (!next) {
+      notifyEnabled = false;
+      saveNotifyEnabled(false);
+      showToast('Notifikasi cuaca dimatikan.');
+      return;
+    }
+    if (typeof Notification === 'undefined') {
+      showToast('Browser ini belum mendukung notifikasi. Di iPhone, pasang dulu ke Layar Utama.');
+      return;
+    }
+    let perm = Notification.permission;
+    if (perm === 'default') perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      notifyEnabled = false;
+      saveNotifyEnabled(false);
+      showToast('Izin notifikasi belum diizinkan.');
+      return;
+    }
+    notifyEnabled = true;
+    saveNotifyEnabled(true);
+    showToast('Notifikasi cuaca Awanis aktif!');
+    await sendWeatherNotification(
+      'Awanis — Cuaca',
+      `Notifikasi hujan untuk ${selectedLocation.name} sudah aktif!`,
+      'awanis-on'
+    );
+  }
+
+  async function handleTestNotify() {
+    if (typeof Notification === 'undefined') {
+      showToast('Browser ini belum mendukung notifikasi.');
+      return;
+    }
+    let perm = Notification.permission;
+    if (perm === 'default') perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      showToast('Izin notifikasi belum diizinkan.');
+      return;
+    }
+    const ok = await sendWeatherNotification(
+      `Awanis · ${selectedLocation.name}`,
+      quickWindow ? quickWindow.headline : 'Halo! Notifikasi cuaca Awanis berjalan lancar.',
+      'awanis-test'
+    );
+    showToast(ok ? 'Notifikasi tes dikirim!' : 'Gagal menampilkan notifikasi.');
+  }
+
+  $effect(() => {
+    if (!notifyEnabled || !quickWindow || !calibrated) return;
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    const isRainAlert =
+      quickWindow.status === 'go-before' ||
+      quickWindow.status === 'wait-after' ||
+      quickWindow.status === 'rain-long';
+    if (!isRainAlert) return;
+    const now = Date.now();
+    if (now - loadLastNotifyAt() < 3 * 60 * 60 * 1000) return;
+    saveLastNotifyAt(now);
+    void sendWeatherNotification(
+      `Awanis · ${calibrated.bundle.location.name}`,
+      `${quickWindow.headline} — ${quickWindow.subtext}`,
+      `awanis-rain-${calibrated.bundle.location.id}`
+    );
+  });
 
   function handleSaveDisplayName(name: string) {
     const clean = name.trim().slice(0, 32);
@@ -404,11 +497,14 @@
           {selectedLocation}
           {favorites}
           {displayName}
+          {notifyEnabled}
           canNativeInstall={!!installPromptEvent}
           {isStandalone}
           onSelect={handleSelectLocation}
           onToggleFavorite={handleToggleFavorite}
           onSaveDisplayName={handleSaveDisplayName}
+          onToggleNotify={handleToggleNotify}
+          onTestNotify={handleTestNotify}
           onInstall={handleInstallApp}
           onOpenGuide={() => (installSheetOpen = true)}
           onCopyLink={handleCopyLink}

@@ -11,7 +11,9 @@ const KEYS = {
   installSnoozeUntil: 'awanis_install_snooze_until_v1',
   appInstalled: 'awanis_app_installed_v1',
   gpsPrompted: 'awanis_gps_prompted_v1',
-  displayName: 'awanis_display_name_v1'
+  displayName: 'awanis_display_name_v1',
+  notifyEnabled: 'awanis_notify_enabled_v1',
+  lastNotifyAt: 'awanis_last_notify_at_v1'
 };
 
 function readJson<T>(key: string, fallback: T): T {
@@ -53,6 +55,22 @@ export function loadDisplayName(): string {
 
 export function saveDisplayName(name: string): void {
   writeJson(KEYS.displayName, name.trim().slice(0, 32));
+}
+
+export function loadNotifyEnabled(): boolean {
+  return readJson<boolean>(KEYS.notifyEnabled, false);
+}
+
+export function saveNotifyEnabled(enabled: boolean): void {
+  writeJson(KEYS.notifyEnabled, enabled);
+}
+
+export function loadLastNotifyAt(): number {
+  return readJson<number>(KEYS.lastNotifyAt, 0);
+}
+
+export function saveLastNotifyAt(ts: number): void {
+  writeJson(KEYS.lastNotifyAt, ts);
 }
 
 export function loadFavoriteLocations(): LocationPreset[] {

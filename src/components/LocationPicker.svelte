@@ -12,11 +12,14 @@
     selectedLocation: LocationPreset;
     favorites: LocationPreset[];
     displayName: string;
+    notifyEnabled: boolean;
     canNativeInstall: boolean;
     isStandalone: boolean;
     onSelect: (loc: LocationPreset) => void;
     onToggleFavorite: (loc: LocationPreset) => void;
     onSaveDisplayName: (name: string) => void;
+    onToggleNotify: (enabled: boolean) => void;
+    onTestNotify: () => void;
     onInstall: () => void;
     onOpenGuide: () => void;
     onCopyLink: () => void;
@@ -26,20 +29,26 @@
     selectedLocation,
     favorites,
     displayName,
+    notifyEnabled,
     canNativeInstall,
     isStandalone,
     onSelect,
     onToggleFavorite,
     onSaveDisplayName,
+    onToggleNotify,
+    onTestNotify,
     onInstall,
     onOpenGuide,
     onCopyLink
   }: Props = $props();
 
-  let nameDraft = $state(displayName);
+  let nameDraft = $state('');
   $effect(() => {
     nameDraft = displayName;
   });
+
+  const notifySupported = typeof Notification !== 'undefined';
+  const notifyDenied = $derived(notifySupported && Notification.permission === 'denied');
 
   let searchQuery = $state('');
   let searchResults = $state<LocationPreset[]>([]);
@@ -129,6 +138,45 @@
       </div>
       <button type="submit" class="btn soft name-save-btn">Simpan</button>
     </form>
+  </section>
+
+  <section class="card notify-card">
+    <div class="group-head">
+      <h2>Notifikasi Cuaca</h2>
+      <span class="pill" class:pill-safe={notifyEnabled && !notifyDenied}>
+        {notifyEnabled && !notifyDenied ? 'Aktif' : 'Nonaktif'}
+      </span>
+    </div>
+    <p class="tiny">
+      {#if !notifySupported}
+        Browser ini belum mendukung notifikasi. Di iPhone, pasang Awanis ke Layar Utama dulu lewat Safari.
+      {:else if notifyDenied}
+        Izin notifikasi diblokir browser. Aktifkan lagi di pengaturan situs browser.
+      {:else}
+        Ingatkan otomatis saat ada potensi hujan di {selectedLocation.name} (maks. tiap 3 jam).
+      {/if}
+    </p>
+    {#if notifySupported}
+      <div class="notify-actions">
+        <button
+          type="button"
+          class="btn"
+          class:soft={notifyEnabled}
+          disabled={notifyDenied}
+          onclick={() => onToggleNotify(!notifyEnabled)}
+        >
+          {notifyEnabled ? 'Matikan Notifikasi' : 'Aktifkan Notifikasi'}
+        </button>
+        <button
+          type="button"
+          class="btn ghost"
+          disabled={notifyDenied}
+          onclick={onTestNotify}
+        >
+          Tes Notif
+        </button>
+      </div>
+    {/if}
   </section>
 
   <section class="card search-card">
@@ -312,6 +360,24 @@
   .name-save-btn {
     width: auto;
     padding: 0.65rem 1.1rem;
+    white-space: nowrap;
+  }
+
+  .notify-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .notify-actions {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+
+  .notify-actions .btn.ghost {
+    width: auto;
+    padding: 0.65rem 1rem;
     white-space: nowrap;
   }
 
