@@ -1,4 +1,4 @@
-import { getDefaultLocation } from './locations';
+import { getDefaultLocation, isInIndonesia } from './locations';
 import type { LocationPreset, RealityReport, WeatherBundle } from './types';
 
 const KEYS = {
@@ -10,7 +10,8 @@ const KEYS = {
   checklist: 'awanis_checklist_v1',
   installSnoozeUntil: 'awanis_install_snooze_until_v1',
   appInstalled: 'awanis_app_installed_v1',
-  gpsPrompted: 'awanis_gps_prompted_v1'
+  gpsPrompted: 'awanis_gps_prompted_v1',
+  displayName: 'awanis_display_name_v1'
 };
 
 function readJson<T>(key: string, fallback: T): T {
@@ -34,11 +35,24 @@ function writeJson<T>(key: string, value: T): void {
 }
 
 export function loadSelectedLocation(): LocationPreset {
-  return readJson<LocationPreset>(KEYS.selectedLocation, getDefaultLocation());
+  const saved = readJson<LocationPreset>(KEYS.selectedLocation, getDefaultLocation());
+  // Jika sebelumnya tersimpan titik GPS nyasar ke luar Indonesia (mis. VPN/browser desktop), kembalikan ke default
+  if (saved.id?.startsWith('gps-') && !isInIndonesia(saved.lat, saved.lon)) {
+    return getDefaultLocation();
+  }
+  return saved;
 }
 
 export function saveSelectedLocation(location: LocationPreset): void {
   writeJson(KEYS.selectedLocation, location);
+}
+
+export function loadDisplayName(): string {
+  return readJson<string>(KEYS.displayName, '');
+}
+
+export function saveDisplayName(name: string): void {
+  writeJson(KEYS.displayName, name.trim().slice(0, 32));
 }
 
 export function loadFavoriteLocations(): LocationPreset[] {

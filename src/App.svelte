@@ -11,7 +11,7 @@
   import RealityCheckCard from './components/RealityCheckCard.svelte';
   import SakuraDeco from './components/SakuraDeco.svelte';
   import { computeQuickWindow } from './lib/advisor';
-  import { resolveGpsToLocation } from './lib/locations';
+  import { isInIndonesia, resolveGpsToLocation } from './lib/locations';
   import { applyRealityCalibration, createRealityReport } from './lib/realityCheck';
   import {
     clearRealityReport,
@@ -20,12 +20,14 @@
     isInstallPromptSnoozed,
     loadActiveRealityReport,
     loadDailyChecklist,
+    loadDisplayName,
     loadFavoriteLocations,
     loadRealityLog,
     loadSelectedLocation,
     markAppInstalled,
     markInitialGpsPrompted,
     saveDailyChecklist,
+    saveDisplayName,
     saveFavoriteLocations,
     saveRealityReport,
     saveSelectedLocation,
@@ -50,6 +52,7 @@
   const initialLocation = loadSelectedLocation();
   let activeTab = $state<TabId>('beranda');
   let selectedLocation = $state<LocationPreset>(initialLocation);
+  let displayName = $state<string>(loadDisplayName());
   let favorites = $state<LocationPreset[]>(loadFavoriteLocations());
   let rawBundle = $state<WeatherBundle | null>(null);
   let activeReport = $state<RealityReport | null>(
@@ -107,6 +110,13 @@
     } finally {
       loading = false;
     }
+  }
+
+  function handleSaveDisplayName(name: string) {
+    const clean = name.trim().slice(0, 32);
+    displayName = clean;
+    saveDisplayName(clean);
+    showToast(clean ? `Sapaan diubah jadi "${clean}"` : 'Sapaan dikembalikan ke default.');
   }
 
   function handleSelectLocation(loc: LocationPreset) {
@@ -217,6 +227,10 @@
       });
 
       if (isAutoFirstOpen) markInitialGpsPrompted();
+      if (isAutoFirstOpen && !isInIndonesia(pos.coords.latitude, pos.coords.longitude)) {
+        // Jangan otomatis pindah ke luar Indonesia (mis. VPN / lokasi browser desktop)
+        return;
+      }
       const loc = await resolveGpsToLocation(pos.coords.latitude, pos.coords.longitude);
       selectedLocation = loc;
       saveSelectedLocation(loc);
@@ -338,6 +352,7 @@
             <HeroWeatherCard
               bundle={calibrated.bundle}
               {quickWindow}
+              {displayName}
               {loading}
               {gpsDetecting}
               {isStandalone}
@@ -388,10 +403,12 @@
         <LocationPicker
           {selectedLocation}
           {favorites}
+          {displayName}
           canNativeInstall={!!installPromptEvent}
           {isStandalone}
           onSelect={handleSelectLocation}
           onToggleFavorite={handleToggleFavorite}
+          onSaveDisplayName={handleSaveDisplayName}
           onInstall={handleInstallApp}
           onOpenGuide={() => (installSheetOpen = true)}
           onCopyLink={handleCopyLink}

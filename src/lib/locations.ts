@@ -217,6 +217,10 @@ export const PRESET_LOCATIONS: LocationPreset[] = [
   }
 ];
 
+export function isInIndonesia(lat: number, lon: number): boolean {
+  return lat >= -12 && lat <= 7 && lon >= 94 && lon <= 142;
+}
+
 export function getDefaultLocation(): LocationPreset {
   return (
     PRESET_LOCATIONS.find((loc) => loc.id === DEFAULT_LOCATION_ID) ?? PRESET_LOCATIONS[0]

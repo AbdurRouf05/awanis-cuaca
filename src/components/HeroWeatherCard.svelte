@@ -8,6 +8,7 @@
   interface Props {
     bundle: WeatherBundle;
     quickWindow: QuickWindowAdvice;
+    displayName?: string;
     loading?: boolean;
     gpsDetecting?: boolean;
     isStandalone?: boolean;
@@ -21,6 +22,7 @@
   let {
     bundle,
     quickWindow,
+    displayName = '',
     loading = false,
     gpsDetecting = false,
     isStandalone = false,
@@ -57,9 +59,10 @@
     return 'pill-info';
   });
 
-  const handGreeting = $derived(
-    bundle.current.isDay ? 'catatan langit hari ini' : 'catatan langit malam ini'
-  );
+  const handGreeting = $derived.by(() => {
+    const base = bundle.current.isDay ? 'catatan langit hari ini' : 'catatan langit malam ini';
+    return displayName ? `hai ${displayName} · ${base}` : base;
+  });
 </script>
 
 <!-- Open-air Journal Hero -->

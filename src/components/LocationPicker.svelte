@@ -11,10 +11,12 @@
   interface Props {
     selectedLocation: LocationPreset;
     favorites: LocationPreset[];
+    displayName: string;
     canNativeInstall: boolean;
     isStandalone: boolean;
     onSelect: (loc: LocationPreset) => void;
     onToggleFavorite: (loc: LocationPreset) => void;
+    onSaveDisplayName: (name: string) => void;
     onInstall: () => void;
     onOpenGuide: () => void;
     onCopyLink: () => void;
@@ -23,14 +25,21 @@
   let {
     selectedLocation,
     favorites,
+    displayName,
     canNativeInstall,
     isStandalone,
     onSelect,
     onToggleFavorite,
+    onSaveDisplayName,
     onInstall,
     onOpenGuide,
     onCopyLink
   }: Props = $props();
+
+  let nameDraft = $state(displayName);
+  $effect(() => {
+    nameDraft = displayName;
+  });
 
   let searchQuery = $state('');
   let searchResults = $state<LocationPreset[]>([]);
@@ -99,6 +108,28 @@
     <h1>Pilih Wilayah</h1>
     <p class="hand">Lumajang, Pulau Jawa, dan seluruh Indonesia</p>
   </header>
+
+  <section class="card name-card">
+    <h2>Nama Panggilan</h2>
+    <p class="tiny">Opsional — muncul sebagai sapaan manis di halaman Hari Ini.</p>
+    <form
+      class="name-form"
+      onsubmit={(e) => {
+        e.preventDefault();
+        onSaveDisplayName(nameDraft);
+      }}
+    >
+      <div class="search">
+        <input
+          type="text"
+          maxlength="32"
+          placeholder="Misal: Lila, Sayang, atau kosongkan..."
+          bind:value={nameDraft}
+        />
+      </div>
+      <button type="submit" class="btn soft name-save-btn">Simpan</button>
+    </form>
+  </section>
 
   <section class="card search-card">
     <div class="search">
@@ -263,6 +294,25 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
+  }
+
+  .name-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .name-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .name-save-btn {
+    width: auto;
+    padding: 0.65rem 1.1rem;
+    white-space: nowrap;
   }
 
   .search-card {
